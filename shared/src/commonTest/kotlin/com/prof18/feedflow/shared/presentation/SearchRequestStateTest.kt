@@ -349,6 +349,7 @@ class SearchRequestStateTest : KoinTestBase() {
         feedStateRepository = get<FeedStateRepository>(),
         articleNavigationRepository = get<ArticleNavigationRepository>(),
         feedAppearanceSettingsRepository = get<FeedAppearanceSettingsRepository>(),
+        settingsRepository = get<com.prof18.feedflow.shared.data.SettingsRepository>(),
         searchFeeds = search,
     )
 }

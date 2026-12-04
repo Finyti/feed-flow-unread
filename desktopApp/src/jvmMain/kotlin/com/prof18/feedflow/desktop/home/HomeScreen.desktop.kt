@@ -289,6 +289,7 @@ internal fun HomeScreen(
                 if (!uriHandler.openUriSafely(feedItemUrlInfo.url)) {
                     showBrowserLaunchError()
                 }
+                homeViewModel.markAsReadOnOpen(feedItemUrlInfo.id)
             },
             updateBookmarkStatus = { feedItemId, isBookmarked ->
                 homeViewModel.updateBookmarkStatus(feedItemId, isBookmarked)

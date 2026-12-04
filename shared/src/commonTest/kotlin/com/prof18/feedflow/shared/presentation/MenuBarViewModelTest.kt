@@ -48,7 +48,7 @@ class MenuBarViewModelTest : KoinTestBase() {
     fun `initial state is loaded correctly`() = runTest {
         val state = viewModel.state.value
         assertEquals(ThemeMode.SYSTEM, state.themeMode)
-        assertTrue(state.isMarkReadWhenScrollingEnabled)
+        assertFalse(state.isMarkReadWhenScrollingEnabled)
         assertFalse(state.isMarkReadOnOpenEnabled)
         assertFalse(state.isShowReadItemsEnabled)
         assertEquals(ReadArticlesVisibility.HIDE_ON_REFRESH, state.readArticlesVisibility)
@@ -71,6 +71,8 @@ class MenuBarViewModelTest : KoinTestBase() {
 
     @Test
     fun `updateMarkReadWhenScrolling updates state`() = runTest {
+        viewModel.updateMarkReadWhenScrolling(true)
+        assertTrue(viewModel.state.value.isMarkReadWhenScrollingEnabled)
         viewModel.updateMarkReadWhenScrolling(false)
         assertFalse(viewModel.state.value.isMarkReadWhenScrollingEnabled)
     }
@@ -84,6 +86,7 @@ class MenuBarViewModelTest : KoinTestBase() {
     @Test
     fun `disabling scroll marking reapplies saved auto hide to current list`() = runTest {
         populateDatabase()
+        settingsRepository.setMarkFeedAsReadWhenScrolling(true)
         settingsRepository.setHideReadItems(true)
         feedStateRepository.getFeeds()
         val itemId = FeedItemId(feedStateRepository.feedState.value.single().id)

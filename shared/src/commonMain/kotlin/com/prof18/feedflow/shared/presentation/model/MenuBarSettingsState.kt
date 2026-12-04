@@ -10,7 +10,7 @@ import com.prof18.feedflow.shared.domain.model.SyncPeriod
 data class MenuBarSettingsState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val isDesktopMultiPaneLayoutEnabled: Boolean = true,
-    val isMarkReadWhenScrollingEnabled: Boolean = true,
+    val isMarkReadWhenScrollingEnabled: Boolean = false,
     val isMarkReadOnOpenEnabled: Boolean = false,
     val isShowReadItemsEnabled: Boolean = false,
     val readArticlesVisibility: ReadArticlesVisibility = ReadArticlesVisibility.HIDE_ON_REFRESH,

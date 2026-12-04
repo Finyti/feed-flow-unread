@@ -12,6 +12,7 @@ import com.prof18.feedflow.core.model.SearchFilter
 import com.prof18.feedflow.core.model.SearchState
 import com.prof18.feedflow.db.Search
 import com.prof18.feedflow.shared.data.FeedAppearanceSettingsRepository
+import com.prof18.feedflow.shared.data.SettingsRepository
 import com.prof18.feedflow.shared.domain.feed.ArticleNavigationRepository
 import com.prof18.feedflow.shared.domain.feed.FeedActionsRepository
 import com.prof18.feedflow.shared.domain.feed.FeedFontSizeRepository
@@ -50,6 +51,7 @@ class SearchViewModel internal constructor(
     private val feedStateRepository: FeedStateRepository,
     private val articleNavigationRepository: ArticleNavigationRepository,
     private val feedAppearanceSettingsRepository: FeedAppearanceSettingsRepository,
+    private val settingsRepository: SettingsRepository,
     private val searchFeeds: (String, FeedFilter?) -> Flow<List<Search>> = feedActionsRepository::search,
 ) : ViewModel() {
 
@@ -161,6 +163,12 @@ class SearchViewModel internal constructor(
     fun onBookmarkClick(feedItemId: FeedItemId, bookmarked: Boolean) {
         viewModelScope.launch {
             feedActionsRepository.updateBookmarkStatus(feedItemId, bookmarked)
+        }
+    }
+
+    fun markAsReadOnOpen(feedItemId: FeedItemId) {
+        if (settingsRepository.getMarkFeedAsReadOnOpen()) {
+            onReadStatusClick(feedItemId, read = true)
         }
     }
 

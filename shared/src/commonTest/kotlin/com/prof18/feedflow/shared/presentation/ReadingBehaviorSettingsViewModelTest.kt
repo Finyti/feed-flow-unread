@@ -34,7 +34,7 @@ class ReadingBehaviorSettingsViewModelTest : KoinTestBase() {
             assertEquals(ArticleOpenMode.FULL_ARTICLE, initialState.articleOpenMode)
             assertFalse(initialState.isSaveReaderModeContentEnabled)
             assertFalse(initialState.isPrefetchArticleContentEnabled)
-            assertTrue(initialState.isMarkReadWhenScrollingEnabled)
+            assertFalse(initialState.isMarkReadWhenScrollingEnabled)
             assertFalse(initialState.isMarkReadOnOpenEnabled)
             assertEquals(ReadArticlesVisibility.HIDE_ON_REFRESH, initialState.readArticlesVisibility)
         }
@@ -118,11 +118,11 @@ class ReadingBehaviorSettingsViewModelTest : KoinTestBase() {
         viewModel.state.test {
             awaitItem()
 
-            viewModel.updateMarkReadWhenScrolling(false)
-            assertFalse(awaitItem().isMarkReadWhenScrollingEnabled)
-
             viewModel.updateMarkReadWhenScrolling(true)
             assertTrue(awaitItem().isMarkReadWhenScrollingEnabled)
+
+            viewModel.updateMarkReadWhenScrolling(false)
+            assertFalse(awaitItem().isMarkReadWhenScrollingEnabled)
         }
     }
 
@@ -142,6 +142,7 @@ class ReadingBehaviorSettingsViewModelTest : KoinTestBase() {
     @Test
     fun `disabling scroll marking reapplies saved auto hide to current list`() = runTest {
         populateDatabase()
+        settingsRepository.setMarkFeedAsReadWhenScrolling(true)
         settingsRepository.setHideReadItems(true)
         feedStateRepository.getFeeds()
         val itemId = FeedItemId(feedStateRepository.feedState.value.single().id)

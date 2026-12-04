@@ -58,7 +58,6 @@ internal fun ArticleSwipeRow(
                             imageUrl = item.imageUrl,
                         ),
                     )
-                    if (!item.isRead) onReadStatusClick(FeedItemId(item.id), true)
                 }
             }
         }

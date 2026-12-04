@@ -725,12 +725,6 @@ private fun SwipeActionType.toSwipeAction(
                 background = swipeBackgroundColor,
                 onSwipe = {
                     onOpenInBrowser(feedItem.toSwipeActionUrlInfo())
-                    if (!feedItem.isRead) {
-                        onReadStatusClick(
-                            FeedItemId(feedItem.id),
-                            true,
-                        )
-                    }
                 },
             )
         }

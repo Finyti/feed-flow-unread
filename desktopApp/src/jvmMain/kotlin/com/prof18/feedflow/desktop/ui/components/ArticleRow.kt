@@ -626,7 +626,6 @@ private fun buildArticleContextMenu(
                             articleOpenMode = ArticleOpenMode.PREFERRED_BROWSER,
                         ),
                     )
-                    if (!feedItem.isRead) onReadStatusClick(FeedItemId(feedItem.id), true)
                 },
             )
         }

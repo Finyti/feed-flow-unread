@@ -6,7 +6,7 @@ import androidx.compose.runtime.Immutable
 data class ReadingBehaviorState(
     val isSaveReaderModeContentEnabled: Boolean = false,
     val isPrefetchArticleContentEnabled: Boolean = false,
-    val isMarkReadWhenScrollingEnabled: Boolean = true,
+    val isMarkReadWhenScrollingEnabled: Boolean = false,
     val isMarkReadOnOpenEnabled: Boolean = false,
     val readArticlesVisibility: ReadArticlesVisibility = ReadArticlesVisibility.HIDE_ON_REFRESH,
     val articleOpenMode: ArticleOpenMode = ArticleOpenMode.FULL_ARTICLE,

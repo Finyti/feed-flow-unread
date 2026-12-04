@@ -138,7 +138,7 @@ internal fun SearchScreen(
                     openUri = ::openExternalUrl,
                     navigateToReaderMode = navigateToReaderMode,
                 )
-                viewModel.onReadStatusClick(FeedItemId(urlInfo.id), true)
+                viewModel.markAsReadOnOpen(FeedItemId(urlInfo.id))
             }
         },
         onBookmarkClick = { feedItemId, isBookmarked ->
@@ -160,7 +160,7 @@ internal fun SearchScreen(
         onCommentClick = { urlInfo ->
             if (viewModel.isCurrentSearchResult(urlInfo.id)) {
                 openExternalUrl(urlInfo.url)
-                viewModel.onReadStatusClick(FeedItemId(urlInfo.id), true)
+                viewModel.markAsReadOnOpen(FeedItemId(urlInfo.id))
             }
         },
         snackbarHost = {

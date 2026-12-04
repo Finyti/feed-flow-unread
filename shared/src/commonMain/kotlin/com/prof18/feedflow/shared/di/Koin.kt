@@ -483,6 +483,7 @@ private fun getCoreModule(appConfig: AppConfig) = module {
             feedFontSizeRepository = get(),
             feedStateRepository = get(),
             articleNavigationRepository = get(),
+            settingsRepository = get(),
         )
     }
 

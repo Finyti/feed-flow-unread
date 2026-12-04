@@ -136,7 +136,7 @@ class SettingsRepository(
     }
 
     internal fun getMarkFeedAsReadWhenScrolling(): Boolean =
-        settings.getBoolean(SettingsFields.MARK_FEED_AS_READ_WHEN_SCROLLING.name, true)
+        settings.getBoolean(SettingsFields.MARK_FEED_AS_READ_WHEN_SCROLLING.name, false)
 
     internal fun setMarkFeedAsReadWhenScrolling(value: Boolean) {
         settings.set(SettingsFields.MARK_FEED_AS_READ_WHEN_SCROLLING.name, value)

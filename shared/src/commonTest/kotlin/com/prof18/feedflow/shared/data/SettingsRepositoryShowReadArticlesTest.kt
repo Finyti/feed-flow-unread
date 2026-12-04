@@ -30,13 +30,13 @@ class SettingsRepositoryShowReadArticlesTest : KoinTestBase() {
     @Test
     fun `setMarkFeedAsReadWhenScrolling emits new value on markFeedAsReadWhenScrollingFlow`() = runTest {
         repository.markFeedAsReadWhenScrollingFlow.test {
-            assertTrue(awaitItem())
-
-            repository.setMarkFeedAsReadWhenScrolling(false)
             assertFalse(awaitItem())
 
             repository.setMarkFeedAsReadWhenScrolling(true)
             assertTrue(awaitItem())
+
+            repository.setMarkFeedAsReadWhenScrolling(false)
+            assertFalse(awaitItem())
         }
     }
 

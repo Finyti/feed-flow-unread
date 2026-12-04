@@ -202,6 +202,7 @@ internal fun HomeScreen(
                 } else {
                     browserManager.openArticleInBrowser(urlInfo.url, context, preferAppHandler = false)
                 }
+                homeViewModel.markAsReadOnOpen(urlInfo.id)
             },
             updateBookmarkStatus = updateBookmarkStatus,
             updateReadStatus = { feedItemId, isRead -> homeViewModel.updateReadStatus(feedItemId, isRead) },

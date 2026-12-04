@@ -117,7 +117,7 @@ internal fun SearchScreen(
                 browserManager = browserManager,
                 context = context,
             )
-            viewModel.onReadStatusClick(FeedItemId(urlInfo.id), true)
+            viewModel.markAsReadOnOpen(FeedItemId(urlInfo.id))
         },
         onBookmarkClick = onBookmarkClick,
         onReadStatusClick = { feedItemId, isRead ->
@@ -131,7 +131,7 @@ internal fun SearchScreen(
         },
         onCommentClick = { urlInfo ->
             browserManager.openUrlWithFavoriteBrowser(urlInfo.url, context)
-            viewModel.onReadStatusClick(FeedItemId(urlInfo.id), true)
+            viewModel.markAsReadOnOpen(FeedItemId(urlInfo.id))
         },
         snackbarHost = {
             SnackbarHost(snackbarHostState)

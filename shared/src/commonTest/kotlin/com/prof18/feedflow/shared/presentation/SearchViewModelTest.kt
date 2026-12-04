@@ -432,6 +432,45 @@ class SearchViewModelTest : KoinTestBase() {
     }
 
     @Test
+    fun `markAsReadOnOpen respects markFeedAsReadOnOpen setting`() = runTest(testDispatcher) {
+        val viewModel = getViewModel()
+        val databaseHelper = getDatabaseHelper()
+        val settingsRepository = get<com.prof18.feedflow.shared.data.SettingsRepository>()
+
+        val feedSource = createFeedSource(id = "source-open", title = "Source Open")
+        insertFeedSources(databaseHelper, feedSource)
+
+        val item = createFeedItem(
+            id = "item-open",
+            title = "Open Item",
+            feedSource = feedSource,
+            pubDateMillis = 1000,
+        )
+        databaseHelper.insertFeedItems(listOf(item), lastSyncTimestamp = 0)
+
+        viewModel.markAsReadOnOpen(FeedItemId(item.id))
+        advanceUntilIdle()
+        val unreadItem = databaseHelper.getFeedItems(
+            feedFilter = FeedFilter.Timeline,
+            pageSize = 10,
+            showReadItems = true,
+            sortOrder = FeedOrder.NEWEST_FIRST,
+        ).first { it.url_hash == item.id }
+        assertEquals(false, unreadItem.is_read)
+
+        settingsRepository.setMarkFeedAsReadOnOpen(true)
+        viewModel.markAsReadOnOpen(FeedItemId(item.id))
+        advanceUntilIdle()
+        val readItem = databaseHelper.getFeedItems(
+            feedFilter = FeedFilter.Timeline,
+            pageSize = 10,
+            showReadItems = true,
+            sortOrder = FeedOrder.NEWEST_FIRST,
+        ).first { it.url_hash == item.id }
+        assertEquals(true, readItem.is_read)
+    }
+
+    @Test
     fun `markAllAboveAsRead marks unread items before target`() = runTest(testDispatcher) {
         val viewModel = getViewModel()
         val databaseHelper = getDatabaseHelper()
