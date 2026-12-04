@@ -141,6 +141,7 @@ internal fun ReaderModeScreen(
 ) {
     val readerModeViewModel = koinViewModel<ReaderModeViewModel>()
     val articleReportState by readerModeViewModel.articleReportState.collectAsStateWithLifecycle()
+    val isRead by readerModeViewModel.isReadState.collectAsStateWithLifecycle()
     val browserManager = koinInject<BrowserManager>()
     val audioPlayer = koinInject<AndroidAudioPlayer>()
     val audioState by audioPlayer.state.collectAsStateWithLifecycle()
@@ -284,6 +285,10 @@ internal fun ReaderModeScreen(
                             }
                         },
                         onBookmarkClick = onBookmarkClick,
+                        isRead = isRead,
+                        onReadStatusClick = { feedItemId, newIsRead ->
+                            readerModeViewModel.updateReadStatus(feedItemId, newIsRead)
+                        },
                         onToggleContentSource = onToggleContentSource,
                         onListenClick = {
                             playReaderSpeech(readerModeState, audioPlayer, strings.audioEpisodeUntitled)

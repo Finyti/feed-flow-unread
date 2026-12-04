@@ -143,6 +143,13 @@ class SettingsRepository(
         markFeedAsReadWhenScrollingMutableFlow.update { value }
     }
 
+    internal fun getMarkFeedAsReadOnOpen(): Boolean =
+        settings.getBoolean(SettingsFields.MARK_FEED_AS_READ_ON_OPEN.name, false)
+
+    internal fun setMarkFeedAsReadOnOpen(value: Boolean) {
+        settings.set(SettingsFields.MARK_FEED_AS_READ_ON_OPEN.name, value)
+    }
+
     internal fun getShowReadArticlesTimeline(): Boolean =
         settings.getBoolean(SettingsFields.SHOW_READ_ARTICLES_TIMELINE.name, false)
 
@@ -428,6 +435,7 @@ private enum class SettingsFields {
     READER_CONTENT_CACHE_VERSION,
     FAVOURITE_BROWSER_ID,
     MARK_FEED_AS_READ_WHEN_SCROLLING,
+    MARK_FEED_AS_READ_ON_OPEN,
     SHOW_READ_ARTICLES_TIMELINE,
     HIDE_READ_ITEMS,
     USE_READER_MODE,

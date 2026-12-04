@@ -3,6 +3,7 @@ package com.prof18.feedflow.shared.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.prof18.feedflow.core.model.FeedItemId
+import com.prof18.feedflow.shared.data.SettingsRepository
 import com.prof18.feedflow.shared.domain.feed.FeedActionsRepository
 import com.prof18.feedflow.shared.domain.feed.FeedWidgetRepository
 import com.prof18.feedflow.shared.presentation.model.DeeplinkFeedState
@@ -13,6 +14,7 @@ import kotlinx.coroutines.launch
 class DeeplinkFeedViewModel internal constructor(
     private val widgetRepository: FeedWidgetRepository,
     private val feedActionsRepository: FeedActionsRepository,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private val deeplinkFeedMutableState = MutableStateFlow<DeeplinkFeedState>(DeeplinkFeedState.Loading)
@@ -27,6 +29,12 @@ class DeeplinkFeedViewModel internal constructor(
             } else {
                 deeplinkFeedMutableState.value = DeeplinkFeedState.Error
             }
+        }
+    }
+
+    fun markAsReadOnOpen(feedItemId: FeedItemId) {
+        if (settingsRepository.getMarkFeedAsReadOnOpen()) {
+            markAsRead(feedItemId)
         }
     }
 

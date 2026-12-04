@@ -35,11 +35,14 @@ import com.prof18.feedflow.shared.presentation.model.ArticleRevealRequest
 import io.ktor.http.Url
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -81,6 +84,17 @@ class ReaderModeViewModel internal constructor(
 
     private val currentArticleMutableState = MutableStateFlow<FeedItemUrlInfo?>(null)
     val currentArticleState = currentArticleMutableState.asStateFlow()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val isReadState = currentArticleState
+        .flatMapLatest { article ->
+            if (article == null) {
+                flowOf(false)
+            } else {
+                databaseHelper.observeReadStatus(article.id)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val articleRevealMutableState = MutableStateFlow<ArticleRevealRequest?>(null)
     val articleRevealState = articleRevealMutableState.asStateFlow()
@@ -451,6 +465,12 @@ class ReaderModeViewModel internal constructor(
         }
     }
 
+    fun updateReadStatus(feedItemId: FeedItemId, isRead: Boolean) {
+        viewModelScope.launch {
+            feedActionsRepository.updateReadStatus(feedItemId, isRead)
+        }
+    }
+
     private fun emitIfStillCurrent(articleId: String, state: ReaderModeState) {
         if (currentArticleId == articleId) {
             currentShownSource = (state as? ReaderModeState.Success)?.readerModeData?.shownContentSource
@@ -501,7 +521,9 @@ class ReaderModeViewModel internal constructor(
             val source = articleNavigationRepository.listSourceOf(articleId)
             val nextArticle = articleNavigationRepository.getNextArticle(articleId)?.toFeedItemUrlInfo()
             if (nextArticle != null) {
-                feedActionsRepository.markAsRead(hashSetOf(FeedItemId(nextArticle.id)))
+                if (settingsRepository.getMarkFeedAsReadOnOpen()) {
+                    feedActionsRepository.markAsRead(hashSetOf(FeedItemId(nextArticle.id)))
+                }
                 if (nextArticle.hasNoUrl() || nextArticle.canOpenWebReaderMode()) {
                     loadReaderContent(nextArticle)
                 } else {
@@ -522,8 +544,10 @@ class ReaderModeViewModel internal constructor(
         val source = articleNavigationRepository.listSourceOf(articleId)
         val prevArticle = articleNavigationRepository.getPreviousArticle(articleId)?.toFeedItemUrlInfo()
         if (prevArticle != null) {
-            viewModelScope.launch {
-                feedActionsRepository.markAsRead(hashSetOf(FeedItemId(prevArticle.id)))
+            if (settingsRepository.getMarkFeedAsReadOnOpen()) {
+                viewModelScope.launch {
+                    feedActionsRepository.markAsRead(hashSetOf(FeedItemId(prevArticle.id)))
+                }
             }
             if (prevArticle.hasNoUrl() || prevArticle.canOpenWebReaderMode()) {
                 loadReaderContent(prevArticle)

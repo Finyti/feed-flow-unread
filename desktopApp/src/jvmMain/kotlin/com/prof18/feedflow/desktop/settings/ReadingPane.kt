@@ -33,6 +33,8 @@ internal fun ReadingPane(
     onSaveReaderModeContentToggled: (Boolean) -> Unit,
     onPrefetchToggled: (Boolean) -> Unit,
     onMarkReadWhenScrollingToggled: (Boolean) -> Unit,
+    isMarkReadOnOpenEnabled: Boolean = false,
+    onMarkReadOnOpenToggled: (Boolean) -> Unit = {},
     readArticlesVisibility: ReadArticlesVisibility = ReadArticlesVisibility.HIDE_ON_REFRESH,
     onReadArticlesVisibilitySelected: (ReadArticlesVisibility) -> Unit = {},
     readerFontSize: Int = ReaderModeDefaults.FONT_SIZE,
@@ -82,6 +84,11 @@ internal fun ReadingPane(
                 title = strings.toggleMarkReadWhenScrolling,
                 checked = isMarkReadWhenScrollingEnabled,
                 onCheckedChange = onMarkReadWhenScrollingToggled,
+            )
+            SettingsSwitch(
+                title = strings.toggleMarkReadOnOpen,
+                checked = isMarkReadOnOpenEnabled,
+                onCheckedChange = onMarkReadOnOpenToggled,
             )
             SettingsChoice(
                 title = strings.settingsReadArticlesTitle,

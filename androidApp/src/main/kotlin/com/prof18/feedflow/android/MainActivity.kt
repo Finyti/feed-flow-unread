@@ -666,7 +666,7 @@ class MainActivity : BaseThemeActivity() {
     ) {
         if (state is DeeplinkFeedState.Success) {
             val feedUrlInfo = state.data
-            deeplinkViewModel.markAsRead(FeedItemId(feedUrlInfo.id))
+            deeplinkViewModel.markAsReadOnOpen(FeedItemId(feedUrlInfo.id))
             handleArticleOpenMode(feedUrlInfo, readerModeViewModel, backStack)
         }
     }

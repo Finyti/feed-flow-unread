@@ -42,6 +42,7 @@ internal fun ReadingBehaviorScreenContent(
     onArticleBrowserSelected: (String) -> Unit,
     setArticleOpenMode: (ArticleOpenMode) -> Unit,
     setMarkReadWhenScrolling: (Boolean) -> Unit,
+    setMarkReadOnOpen: (Boolean) -> Unit,
     setReadArticlesVisibility: (ReadArticlesVisibility) -> Unit,
 ) {
     Scaffold(
@@ -94,6 +95,14 @@ internal fun ReadingBehaviorScreenContent(
                     title = LocalFeedFlowStrings.current.toggleMarkReadWhenScrolling,
                     isChecked = state.isMarkReadWhenScrollingEnabled,
                     onCheckedChange = setMarkReadWhenScrolling,
+                )
+            }
+
+            item {
+                SettingSwitchItem(
+                    title = LocalFeedFlowStrings.current.toggleMarkReadOnOpen,
+                    isChecked = state.isMarkReadOnOpenEnabled,
+                    onCheckedChange = setMarkReadOnOpen,
                 )
             }
 
@@ -165,6 +174,7 @@ private fun ReadingBehaviorScreenContentPreview() {
             onArticleBrowserSelected = {},
             setArticleOpenMode = {},
             setMarkReadWhenScrolling = {},
+            setMarkReadOnOpen = {},
             setReadArticlesVisibility = {},
         )
     }

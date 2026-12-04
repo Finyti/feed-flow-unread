@@ -35,6 +35,7 @@ class ReadingBehaviorSettingsViewModelTest : KoinTestBase() {
             assertFalse(initialState.isSaveReaderModeContentEnabled)
             assertFalse(initialState.isPrefetchArticleContentEnabled)
             assertTrue(initialState.isMarkReadWhenScrollingEnabled)
+            assertFalse(initialState.isMarkReadOnOpenEnabled)
             assertEquals(ReadArticlesVisibility.HIDE_ON_REFRESH, initialState.readArticlesVisibility)
         }
     }
@@ -122,6 +123,19 @@ class ReadingBehaviorSettingsViewModelTest : KoinTestBase() {
 
             viewModel.updateMarkReadWhenScrolling(true)
             assertTrue(awaitItem().isMarkReadWhenScrollingEnabled)
+        }
+    }
+
+    @Test
+    fun `updateMarkReadOnOpen updates state`() = runTest {
+        viewModel.state.test {
+            awaitItem()
+
+            viewModel.updateMarkReadOnOpen(true)
+            assertTrue(awaitItem().isMarkReadOnOpenEnabled)
+
+            viewModel.updateMarkReadOnOpen(false)
+            assertFalse(awaitItem().isMarkReadOnOpenEnabled)
         }
     }
 

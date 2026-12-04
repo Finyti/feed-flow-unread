@@ -1092,6 +1092,7 @@ class ReaderModeViewModelTest : KoinTestBase() {
 
     @Test
     fun `published search navigation survives reader mark-read emissions`() = runTest(testDispatcher) {
+        settingsRepository.setMarkFeedAsReadOnOpen(true)
         keepReadNavigationItems()
         val items = seedFeedItems(item1Title = "NavigationMatch A", item3Title = "NavigationMatch C")
         val searchViewModel = get<SearchViewModel>()
@@ -1428,6 +1429,46 @@ class ReaderModeViewModelTest : KoinTestBase() {
         databaseHelper.insertFeedItems(listOf(item), lastSyncTimestamp = 0)
         feedStateRepository.getFeeds()
         return item
+    }
+
+    @Test
+    fun `navigation does not mark articles as read when markFeedAsReadOnOpen is false`() = runTest(testDispatcher) {
+        val feedItems = seedFeedItems()
+        val middleItem = feedItems[1]
+
+        viewModel.loadReaderContent(middleItem.toUrlInfo())
+        advanceUntilIdle()
+        viewModel.navigateToNextArticle()
+        advanceUntilIdle()
+        viewModel.navigateToPreviousArticle()
+        advanceUntilIdle()
+
+        val dbItems = databaseHelper.getFeedItems(
+            feedFilter = FeedFilter.Timeline,
+            pageSize = 10,
+            showReadItems = true,
+            sortOrder = FeedOrder.NEWEST_FIRST,
+        ).associateBy { it.url_hash }
+        assertFalse(dbItems.getValue(feedItems[1].id).is_read)
+        assertFalse(dbItems.getValue(feedItems[2].id).is_read)
+    }
+
+    @Test
+    fun `updateReadStatus updates isReadState and database`() = runTest(testDispatcher) {
+        val feedItems = seedFeedItems()
+        val item = feedItems[0]
+
+        viewModel.loadReaderContent(item.toUrlInfo())
+        advanceUntilIdle()
+        assertFalse(viewModel.isReadState.value)
+
+        viewModel.updateReadStatus(FeedItemId(item.id), isRead = true)
+        advanceUntilIdle()
+        assertTrue(viewModel.isReadState.value)
+
+        viewModel.updateReadStatus(FeedItemId(item.id), isRead = false)
+        advanceUntilIdle()
+        assertFalse(viewModel.isReadState.value)
     }
 
     private sealed interface ParserBehavior {

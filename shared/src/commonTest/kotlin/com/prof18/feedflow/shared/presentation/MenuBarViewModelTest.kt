@@ -49,6 +49,7 @@ class MenuBarViewModelTest : KoinTestBase() {
         val state = viewModel.state.value
         assertEquals(ThemeMode.SYSTEM, state.themeMode)
         assertTrue(state.isMarkReadWhenScrollingEnabled)
+        assertFalse(state.isMarkReadOnOpenEnabled)
         assertFalse(state.isShowReadItemsEnabled)
         assertEquals(ReadArticlesVisibility.HIDE_ON_REFRESH, state.readArticlesVisibility)
         assertEquals(ArticleOpenMode.FULL_ARTICLE, state.articleOpenMode)
@@ -72,6 +73,12 @@ class MenuBarViewModelTest : KoinTestBase() {
     fun `updateMarkReadWhenScrolling updates state`() = runTest {
         viewModel.updateMarkReadWhenScrolling(false)
         assertFalse(viewModel.state.value.isMarkReadWhenScrollingEnabled)
+    }
+
+    @Test
+    fun `updateMarkReadOnOpen updates state`() = runTest {
+        viewModel.updateMarkReadOnOpen(true)
+        assertTrue(viewModel.state.value.isMarkReadOnOpenEnabled)
     }
 
     @Test

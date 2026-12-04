@@ -28,6 +28,8 @@ import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.MarkEmailRead
+import androidx.compose.material.icons.outlined.MarkEmailUnread
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.Share
@@ -152,6 +154,7 @@ internal fun ReaderModeScreen(
 
     val focusRequester = remember { FocusRequester() }
     val currentArticle by readerModeViewModel.currentArticleState.collectAsState()
+    val isRead by readerModeViewModel.isReadState.collectAsState()
     // While the content loads, the selected article's own data keeps the toolbar and header in place.
     val loadingArticle = (currentArticle ?: feedItemUrlInfo).takeIf { state is ReaderModeState.Loading }
     var isBookmarked by remember(state, loadingArticle) {
@@ -163,6 +166,11 @@ internal fun ReaderModeScreen(
         {
             isBookmarked = !isBookmarked
             readerModeViewModel.updateBookmarkStatus(FeedItemId(id), isBookmarked)
+        }
+    }
+    val toggleReadStatus: () -> Unit = {
+        articleId?.let { id ->
+            readerModeViewModel.updateReadStatus(FeedItemId(id), !isRead)
         }
     }
     val copyLink: (String) -> Unit = { url ->
@@ -177,20 +185,18 @@ internal fun ReaderModeScreen(
         }
     }
     val menuCommands = LocalDesktopMenuCommands.current
-    val articleCommands = articleId?.let { id ->
-        ArticleMenuCommands(
-            articleId = id,
-            isBookmarked = isBookmarked,
-            canNavigatePrevious = canNavigatePrevious,
-            canNavigateNext = canNavigateNext,
-            onPrevious = { readerModeViewModel.navigateToPreviousArticle() },
-            onNext = { readerModeViewModel.navigateToNextArticle() },
-            onToggleBookmark = toggleBookmark,
-            onOpenInBrowser = articleUrl?.let { url -> { openExternalUrl(url) } },
-            onCopyLink = articleUrl?.let { url -> { copyLink(url) } },
-            onToggleReaderFullscreen = onToggleDetailFullscreen,
-        )
-    }
+    val articleCommands = buildArticleMenuCommands(
+        articleId = articleId,
+        articleUrl = articleUrl,
+        isBookmarked = isBookmarked,
+        canNavigatePrevious = canNavigatePrevious,
+        canNavigateNext = canNavigateNext,
+        readerModeViewModel = readerModeViewModel,
+        onToggleBookmark = toggleBookmark,
+        openExternalUrl = ::openExternalUrl,
+        copyLink = copyLink,
+        onToggleDetailFullscreen = onToggleDetailFullscreen,
+    )
     SideEffect { menuCommands.article = articleCommands }
     DisposableEffect(menuCommands) {
         onDispose { menuCommands.article = null }
@@ -246,6 +252,8 @@ internal fun ReaderModeScreen(
                 onTitleFontSizeChange = readerModeViewModel::updateTitleFontSize,
                 isBookmarked = isBookmarked,
                 onToggleBookmark = toggleBookmark ?: {},
+                isRead = isRead,
+                onToggleReadStatus = toggleReadStatus,
                 onToggleContentSource = { readerModeViewModel.toggleContentSource() },
                 articleReportState = articleReportState,
                 onReportArticle = { readerModeViewModel.requestArticleReport() },
@@ -384,6 +392,8 @@ internal fun ReaderModeToolbar(
     onToggleContentSource: () -> Unit,
     articleReportState: ArticleReportUiState,
     onReportArticle: () -> Unit,
+    isRead: Boolean = false,
+    onToggleReadStatus: () -> Unit = {},
     loadingArticle: FeedItemUrlInfo? = null,
     headlineFont: ReaderFontFamily = ReaderModeDefaults.HEADLINE_FONT,
     bodyFont: ReaderFontFamily = ReaderModeDefaults.BODY_FONT,
@@ -419,6 +429,7 @@ internal fun ReaderModeToolbar(
         )
         Spacer(Modifier.weight(1f))
         if (readerModeState !is ReaderModeState.Loading || loadingArticle != null) {
+            if (itemId != null) ReaderReadStatusAction(isRead, onToggleReadStatus)
             // Ordered by intent: how the article is shown, what to do with it, where else to open it.
             if (contentSource != null && canToggleContentSource && readerModeState.getUrl?.isNotBlank() == true) {
                 Tooltip(tooltip = { Text(strings.readerContentSourceFeed) }) {
@@ -451,13 +462,6 @@ internal fun ReaderModeToolbar(
                 )
             }
             if (itemId != null) ReaderBookmarkAction(isBookmarked, onToggleBookmark)
-            if (url != null) {
-                ReaderToolbarAction(
-                    Actions.Share,
-                    strings.menuCopyLink,
-                    shortcutHint = readerShortcut("C", shift = true),
-                ) { onShareClick(url) }
-            }
             if (showsArticle) {
                 commentsUrl?.let { commentsUrl ->
                     ReaderToolbarAction(
@@ -476,6 +480,8 @@ internal fun ReaderModeToolbar(
                         openInBrowser(url)
                     }
                     ReaderOverflowAction(
+                        shareLabel = strings.menuCopyLink,
+                        onShare = { onShareClick(url) },
                         archiveLabel = strings.readerModeArchiveButton,
                         moreLabel = strings.moreOptionsButtonContentDescription,
                         onArchive = { onArchiveClick(url) },
@@ -484,6 +490,31 @@ internal fun ReaderModeToolbar(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ReaderReadStatusAction(isRead: Boolean, onToggleReadStatus: () -> Unit) {
+    val strings = LocalFeedFlowStrings.current
+    val description = if (isRead) {
+        strings.menuMarkAsUnread
+    } else {
+        strings.menuMarkAsRead
+    }
+    Tooltip(tooltip = { Text(description) }) {
+        IconButton(
+            modifier = Modifier.size(readerToolbarActionSize).semantics { selected = isRead },
+            onClick = onToggleReadStatus,
+        ) {
+            Icon(
+                painter = rememberVectorPainter(
+                    if (isRead) Icons.Outlined.MarkEmailUnread else Icons.Outlined.MarkEmailRead,
+                ),
+                contentDescription = description,
+                tint = JewelTheme.globalColors.text.normal,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -516,6 +547,8 @@ private fun ReaderBookmarkAction(isBookmarked: Boolean, onToggleBookmark: () -> 
 
 @Composable
 private fun ReaderOverflowAction(
+    shareLabel: String,
+    onShare: () -> Unit,
     archiveLabel: String,
     moreLabel: String,
     onArchive: () -> Unit,
@@ -541,6 +574,12 @@ private fun ReaderOverflowAction(
         menuPositionInWindow = anchor?.boundsInWindow()?.let { Offset(it.left, it.bottom) },
         menuEntries = buildList {
             add(
+                DesktopPopupMenuEntry.Action(shareLabel, icon = Icons.Outlined.Share, onClick = {
+                    open = false
+                    onShare()
+                }),
+            )
+            add(
                 DesktopPopupMenuEntry.Action(archiveLabel, icon = Icons.Outlined.LockOpen, onClick = {
                     open = false
                     onArchive()
@@ -557,6 +596,32 @@ private fun ReaderOverflowAction(
             }
         }.toPersistentList(),
         closeMenu = { open = false },
+    )
+}
+
+private fun buildArticleMenuCommands(
+    articleId: String?,
+    articleUrl: String?,
+    isBookmarked: Boolean,
+    canNavigatePrevious: Boolean,
+    canNavigateNext: Boolean,
+    readerModeViewModel: ReaderModeViewModel,
+    onToggleBookmark: (() -> Unit)?,
+    openExternalUrl: (String) -> Unit,
+    copyLink: (String) -> Unit,
+    onToggleDetailFullscreen: (() -> Unit)?,
+): ArticleMenuCommands? = articleId?.let { id ->
+    ArticleMenuCommands(
+        articleId = id,
+        isBookmarked = isBookmarked,
+        canNavigatePrevious = canNavigatePrevious,
+        canNavigateNext = canNavigateNext,
+        onPrevious = { readerModeViewModel.navigateToPreviousArticle() },
+        onNext = { readerModeViewModel.navigateToNextArticle() },
+        onToggleBookmark = onToggleBookmark,
+        onOpenInBrowser = articleUrl?.let { url -> { openExternalUrl(url) } },
+        onCopyLink = articleUrl?.let { url -> { copyLink(url) } },
+        onToggleReaderFullscreen = onToggleDetailFullscreen,
     )
 }
 

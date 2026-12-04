@@ -66,6 +66,7 @@ class MenuBarViewModel internal constructor(
     private fun loadSettings() {
         val themeMode = settingsRepository.getThemeMode()
         val isMarkReadWhenScrollingEnabled = settingsRepository.getMarkFeedAsReadWhenScrolling()
+        val isMarkReadOnOpenEnabled = settingsRepository.getMarkFeedAsReadOnOpen()
         val isShowReadItemsEnabled = settingsRepository.getShowReadArticlesTimeline()
         val articleOpenMode = settingsRepository.getArticleOpenMode()
         val isSaveReaderModeContentEnabled = settingsRepository.isSaveItemContentOnOpenEnabled()
@@ -82,6 +83,7 @@ class MenuBarViewModel internal constructor(
             MenuBarSettingsState(
                 themeMode = themeMode,
                 isMarkReadWhenScrollingEnabled = isMarkReadWhenScrollingEnabled,
+                isMarkReadOnOpenEnabled = isMarkReadOnOpenEnabled,
                 isShowReadItemsEnabled = isShowReadItemsEnabled,
                 readArticlesVisibility = settingsRepository.getReadArticlesVisibility(),
                 articleOpenMode = articleOpenMode,
@@ -102,6 +104,15 @@ class MenuBarViewModel internal constructor(
         settingsRepository.setThemeMode(mode)
         stateMutableFlow.update {
             it.copy(themeMode = mode)
+        }
+    }
+
+    fun updateMarkReadOnOpen(value: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setMarkFeedAsReadOnOpen(value)
+            stateMutableFlow.update {
+                it.copy(isMarkReadOnOpenEnabled = value)
+            }
         }
     }
 

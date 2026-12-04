@@ -385,6 +385,21 @@ class HomeViewModel internal constructor(
         }
     }
 
+    fun markAsReadOnOpen(feedItemId: String) {
+        if (settingsRepository.getMarkFeedAsReadOnOpen()) {
+            markAsRead(feedItemId)
+        } else {
+            val idsToMark = takePendingScrollReadIds()
+            if (idsToMark.isNotEmpty()) {
+                scrollReadTracker.reset()
+                feedStateRepository.markAsRead(idsToMark)
+                viewModelScope.launch {
+                    feedActionsRepository.markAsRead(idsToMark)
+                }
+            }
+        }
+    }
+
     fun markAsRead(feedItemId: String) {
         val idsToMark = takePendingScrollReadIds()
         idsToMark.add(FeedItemId(feedItemId))

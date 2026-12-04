@@ -87,9 +87,9 @@ class ReaderModeToolbarTest {
         val descriptions = listOf(
             EnFeedFlowStrings.closeButtonContentDescription,
             "Expand reader",
+            EnFeedFlowStrings.menuMarkAsRead,
             EnFeedFlowStrings.menuAddToBookmark,
             EnFeedFlowStrings.readerContentSourceFeed,
-            EnFeedFlowStrings.menuCopyLink,
             EnFeedFlowStrings.moreOptionsButtonContentDescription,
             EnFeedFlowStrings.readerModeCommentsButtonContentDescription,
             EnFeedFlowStrings.readerModeBrowserButtonContentDescription,

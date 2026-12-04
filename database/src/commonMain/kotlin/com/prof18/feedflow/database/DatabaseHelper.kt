@@ -1519,6 +1519,12 @@ class DatabaseHelper(
             }
     }
 
+    fun observeReadStatus(feedItemId: String): Flow<Boolean> =
+        dbRef.feedItemQueries
+            .getReadStatus(feedItemId)
+            .asFlow()
+            .mapToOneOrDefault(false, backgroundDispatcher)
+
     suspend fun getFeedItemUrlInfo(feedId: String): FeedItemUrlInfo? = withContext(backgroundDispatcher) {
         dbRef.feedItemQueries
             .getFeedUrl(feedId)

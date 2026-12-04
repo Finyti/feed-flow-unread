@@ -120,6 +120,7 @@ internal fun settingsSearchIndex(
         strings.settingsSaveReaderModeContent,
         strings.settingsPrefetchArticleContent,
         strings.toggleMarkReadWhenScrolling,
+        strings.toggleMarkReadOnOpen,
         strings.settingsReadArticlesTitle,
     )
     cardRows(

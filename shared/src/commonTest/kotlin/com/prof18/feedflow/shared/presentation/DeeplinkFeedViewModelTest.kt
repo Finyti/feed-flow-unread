@@ -8,6 +8,7 @@ import com.prof18.feedflow.core.model.FeedOrder
 import com.prof18.feedflow.core.model.ParsedFeedSource
 import com.prof18.feedflow.core.model.SyncAccounts
 import com.prof18.feedflow.database.DatabaseHelper
+import com.prof18.feedflow.shared.data.SettingsRepository
 import com.prof18.feedflow.shared.domain.feedsync.AccountsRepository
 import com.prof18.feedflow.shared.presentation.model.DeeplinkFeedState
 import com.prof18.feedflow.shared.test.KoinTestBase
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import org.koin.test.inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -24,6 +26,7 @@ class DeeplinkFeedViewModelTest : KoinTestBase() {
     private val viewModel: DeeplinkFeedViewModel by inject()
     private val databaseHelper: DatabaseHelper by inject()
     private val accountsRepository: AccountsRepository by inject()
+    private val settingsRepository: SettingsRepository by inject()
 
     @Test
     fun `getReaderModeUrl updates state to Success when item exists`() = runTest {
@@ -121,5 +124,45 @@ class DeeplinkFeedViewModelTest : KoinTestBase() {
         )
         val item = feeds.find { it.url_hash == feedItemId.id }
         assertTrue(item?.is_read == true)
+    }
+
+    @Test
+    fun `markAsReadOnOpen respects markFeedAsReadOnOpen setting`() = runTest {
+        val feedItem = FeedItemGenerator.unreadFeedItem()
+        val feedItemId = FeedItemId(feedItem.id)
+
+        databaseHelper.insertFeedSource(
+            listOf(
+                ParsedFeedSource(
+                    id = feedItem.feedSource.id,
+                    url = feedItem.feedSource.url,
+                    title = feedItem.feedSource.title,
+                    category = feedItem.feedSource.category,
+                    logoUrl = feedItem.feedSource.logoUrl,
+                    websiteUrl = feedItem.feedSource.websiteUrl,
+                ),
+            ),
+        )
+        databaseHelper.insertFeedItems(listOf(feedItem), lastSyncTimestamp = 0)
+        accountsRepository.clearAccount()
+
+        viewModel.markAsReadOnOpen(feedItemId)
+        val unreadFeeds = databaseHelper.getFeedItems(
+            feedFilter = FeedFilter.Timeline,
+            pageSize = 10,
+            showReadItems = true,
+            sortOrder = FeedOrder.NEWEST_FIRST,
+        )
+        assertFalse(unreadFeeds.find { it.url_hash == feedItemId.id }?.is_read == true)
+
+        settingsRepository.setMarkFeedAsReadOnOpen(true)
+        viewModel.markAsReadOnOpen(feedItemId)
+        val readFeeds = databaseHelper.getFeedItems(
+            feedFilter = FeedFilter.Timeline,
+            pageSize = 10,
+            showReadItems = true,
+            sortOrder = FeedOrder.NEWEST_FIRST,
+        )
+        assertTrue(readFeeds.find { it.url_hash == feedItemId.id }?.is_read == true)
     }
 }

@@ -11,6 +11,7 @@ data class MenuBarSettingsState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val isDesktopMultiPaneLayoutEnabled: Boolean = true,
     val isMarkReadWhenScrollingEnabled: Boolean = true,
+    val isMarkReadOnOpenEnabled: Boolean = false,
     val isShowReadItemsEnabled: Boolean = false,
     val readArticlesVisibility: ReadArticlesVisibility = ReadArticlesVisibility.HIDE_ON_REFRESH,
     val articleOpenMode: ArticleOpenMode = ArticleOpenMode.FULL_ARTICLE,

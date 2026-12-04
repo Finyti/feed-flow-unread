@@ -183,7 +183,7 @@ internal fun HomeScreen(
             markAllRead = homeViewModel::markAllRead,
             onBackToTimelineClick = { homeViewModel.onFeedFilterSelected(FeedFilter.Timeline) },
             onVisibleFeedItemsChanged = homeViewModel::onVisibleFeedItemsChanged,
-            markAsRead = { feedItemId -> homeViewModel.markAsRead(feedItemId.id) },
+            markAsRead = { feedItemId -> homeViewModel.markAsReadOnOpen(feedItemId.id) },
             openUrl = { urlInfo ->
                 openUrl(
                     urlInfo = urlInfo,

@@ -271,7 +271,7 @@ internal fun HomeScreen(
                 homeViewModel.onFeedFilterSelected(FeedFilter.Timeline)
             },
             onVisibleFeedItemsChanged = homeViewModel::onVisibleFeedItemsChanged,
-            markAsRead = { feedItemId -> homeViewModel.markAsRead(feedItemId.id) },
+            markAsRead = { feedItemId -> homeViewModel.markAsReadOnOpen(feedItemId.id) },
             openUrl = { feedItemUrlInfo ->
                 handleOpenUrlForDesktop(
                     feedItemUrlInfo = feedItemUrlInfo,

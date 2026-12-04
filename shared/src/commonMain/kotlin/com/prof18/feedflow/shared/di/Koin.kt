@@ -775,6 +775,7 @@ private fun getCoreModule(appConfig: AppConfig) = module {
         DeeplinkFeedViewModel(
             widgetRepository = get(),
             feedActionsRepository = get(),
+            settingsRepository = get(),
         )
     }
 

@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.MarkEmailRead
+import androidx.compose.material.icons.filled.MarkEmailUnread
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material.icons.filled.Share
@@ -112,6 +114,106 @@ private fun speechToolbarAction(
     onClick = onClick,
 )
 
+private fun readStatusToolbarAction(
+    isRead: Boolean,
+    strings: FeedFlowStrings,
+    onClick: () -> Unit,
+) = ToolbarAction(
+    icon = if (isRead) Icons.Default.MarkEmailUnread else Icons.Default.MarkEmailRead,
+    label = if (isRead) strings.menuMarkAsUnread else strings.menuMarkAsRead,
+    onClick = onClick,
+)
+
+private fun browserToolbarAction(
+    strings: FeedFlowStrings,
+    onClick: () -> Unit,
+) = ToolbarAction(
+    icon = Icons.Default.Language,
+    label = strings.readerModeBrowserButtonContentDescription,
+    testTag = ReaderModeE2eIds.BROWSER_BUTTON,
+    onClick = onClick,
+)
+
+private fun bookmarkToolbarAction(
+    isBookmarked: Boolean,
+    strings: FeedFlowStrings,
+    onClick: () -> Unit,
+) = ToolbarAction(
+    icon = if (isBookmarked) BookmarkOffIcon else BookmarkIcon,
+    label = if (isBookmarked) strings.menuRemoveFromBookmark else strings.menuAddToBookmark,
+    testTag = ReaderModeE2eIds.BOOKMARK_BUTTON,
+    onClick = onClick,
+)
+
+private fun buildTrailingToolbarActions(
+    readerModeState: ReaderModeState,
+    strings: FeedFlowStrings,
+    url: String?,
+    id: String?,
+    isBookmarked: Boolean,
+    shownContentSource: ShownContentSource?,
+    canToggleContentSource: Boolean,
+    isPreparingSpeech: Boolean,
+    isSpeechPlaying: Boolean,
+    articleReportState: ArticleReportUiState,
+    onBookmarkClick: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCommentsClick: (String) -> Unit,
+    onArchiveClick: (String) -> Unit,
+    onListenClick: () -> Unit,
+    onShowFontSizeMenu: () -> Unit,
+    onToggleContentSource: () -> Unit,
+    onReportArticle: () -> Unit,
+): ImmutableList<ToolbarAction> = buildList {
+    if (id != null) {
+        add(bookmarkToolbarAction(isBookmarked, strings, onBookmarkClick))
+    }
+    if (readerModeState !is ReaderModeState.Loading && url != null) {
+        add(browserToolbarAction(strings) { onOpenInBrowser(url) })
+    }
+    if (readerModeState is ReaderModeState.Success) {
+        readerModeState.readerModeData.commentsUrl?.let { commentsUrl ->
+            add(
+                ToolbarAction(
+                    icon = Icons.AutoMirrored.Filled.Comment,
+                    label = strings.readerModeCommentsButtonContentDescription,
+                    onClick = { onCommentsClick(commentsUrl) },
+                ),
+            )
+        }
+    }
+    if (url != null) {
+        add(
+            ToolbarAction(
+                icon = Icons.Default.LockOpen,
+                label = strings.readerModeArchiveButton,
+                onClick = { onArchiveClick(url) },
+            ),
+        )
+    }
+    if (readerModeState is ReaderModeState.Success) {
+        add(speechToolbarAction(isPreparingSpeech, isSpeechPlaying, strings, onListenClick))
+        add(
+            ToolbarAction(
+                icon = Icons.Outlined.TextFields,
+                label = strings.readerModeTextSettings,
+                testTag = ReaderModeE2eIds.FONT_SIZE_BUTTON,
+                onClick = onShowFontSizeMenu,
+            ),
+        )
+    }
+    if (shownContentSource != null && canToggleContentSource) {
+        add(
+            contentSourceToolbarAction(
+                shownContentSource = shownContentSource,
+                strings = strings,
+                onClick = onToggleContentSource,
+            ),
+        )
+    }
+    addReportAction(articleReportState, strings, onReportArticle)
+}.toImmutableList()
+
 @Composable
 fun ReaderModeFloatingToolbar(
     readerModeState: ReaderModeState,
@@ -141,6 +243,8 @@ fun ReaderModeFloatingToolbar(
     articleReportState: ArticleReportUiState,
     onReportArticle: () -> Unit,
     modifier: Modifier = Modifier,
+    isRead: Boolean = false,
+    onReadStatusClick: (FeedItemId, Boolean) -> Unit = { _, _ -> },
     audioContent: (@Composable () -> Unit)? = null,
 ) {
     var showFontSizeMenu by remember { mutableStateOf(false) }
@@ -168,6 +272,7 @@ fun ReaderModeFloatingToolbar(
     val latestOnToggleContentSource by rememberUpdatedState(onToggleContentSource)
     val latestOnListenClick by rememberUpdatedState(onListenClick)
     val latestOnReportArticle by rememberUpdatedState(onReportArticle)
+    val latestOnReadStatusClick by rememberUpdatedState(onReadStatusClick)
     var isBookmarked by remember(readerModeState) {
         mutableStateOf(readerModeState.getIsBookmarked)
     }
@@ -182,18 +287,13 @@ fun ReaderModeFloatingToolbar(
     val isContentVisible = expanded && readerModeState !is ReaderModeState.Loading
 
     // Build action lists regardless of isContentVisible so AnimatedVisibility can animate exit
-    // Order: Browser, Share | < > | Bookmark, Comments, Archive, Text Settings, RSS Content
-    val leadingActions = remember(readerModeState, strings, url) {
+    // Order: Read/Unread, Share | < > | Bookmark, Browser, Comments, Archive, Listen, Text Settings, RSS Content
+    val leadingActions = remember(readerModeState, strings, url, id, isRead) {
         buildList {
+            if (readerModeState !is ReaderModeState.Loading && id != null) {
+                add(readStatusToolbarAction(isRead, strings) { latestOnReadStatusClick(FeedItemId(id), !isRead) })
+            }
             if (readerModeState !is ReaderModeState.Loading && url != null) {
-                add(
-                    ToolbarAction(
-                        icon = Icons.Default.Language,
-                        label = strings.readerModeBrowserButtonContentDescription,
-                        testTag = ReaderModeE2eIds.BROWSER_BUTTON,
-                        onClick = { latestOpenInBrowser(url) },
-                    ),
-                )
                 add(
                     ToolbarAction(
                         icon = Icons.Default.Share,
@@ -224,72 +324,28 @@ fun ReaderModeFloatingToolbar(
         isSpeechPlaying,
         articleReportState,
     ) {
-        buildList {
-            if (id != null) {
-                val bookmarkLabel = if (isBookmarked) {
-                    strings.menuRemoveFromBookmark
-                } else {
-                    strings.menuAddToBookmark
-                }
-                val bookmarkIcon = if (isBookmarked) {
-                    BookmarkOffIcon
-                } else {
-                    BookmarkIcon
-                }
-                add(
-                    ToolbarAction(
-                        icon = bookmarkIcon,
-                        label = bookmarkLabel,
-                        testTag = ReaderModeE2eIds.BOOKMARK_BUTTON,
-                        onClick = {
-                            confirmedBookmarkAction(FeedItemId(id), !isBookmarked)
-                        },
-                    ),
-                )
-            }
-            if (readerModeState is ReaderModeState.Success) {
-                readerModeState.readerModeData.commentsUrl?.let { commentsUrl ->
-                    add(
-                        ToolbarAction(
-                            icon = Icons.AutoMirrored.Filled.Comment,
-                            label = strings.readerModeCommentsButtonContentDescription,
-                            onClick = { latestOnCommentsClick(commentsUrl) },
-                        ),
-                    )
-                }
-            }
-            if (url != null) {
-                add(
-                    ToolbarAction(
-                        icon = Icons.Default.LockOpen,
-                        label = strings.readerModeArchiveButton,
-                        onClick = { latestOnArchiveClick(url) },
-                    ),
-                )
-            }
-            if (readerModeState is ReaderModeState.Success) {
-                add(speechToolbarAction(isPreparingSpeech, isSpeechPlaying, strings) { latestOnListenClick() })
-                add(
-                    ToolbarAction(
-                        icon = Icons.Outlined.TextFields,
-                        label = strings.readerModeTextSettings,
-                        testTag = ReaderModeE2eIds.FONT_SIZE_BUTTON,
-                        onClick = { showFontSizeMenu = true },
-                    ),
-                )
-            }
-            if (shownContentSource != null && canToggleContentSource) {
-                add(
-                    contentSourceToolbarAction(
-                        shownContentSource = shownContentSource,
-                        strings = strings,
-                        onClick = { latestOnToggleContentSource() },
-                    ),
-                )
-            }
-            addReportAction(articleReportState, strings) { latestOnReportArticle() }
-        }
-            .toImmutableList()
+        buildTrailingToolbarActions(
+            readerModeState = readerModeState,
+            strings = strings,
+            url = url,
+            id = id,
+            isBookmarked = isBookmarked,
+            shownContentSource = shownContentSource,
+            canToggleContentSource = canToggleContentSource,
+            isPreparingSpeech = isPreparingSpeech,
+            isSpeechPlaying = isSpeechPlaying,
+            articleReportState = articleReportState,
+            onBookmarkClick = {
+                id?.let { confirmedBookmarkAction(FeedItemId(it), !isBookmarked) }
+            },
+            onOpenInBrowser = { latestOpenInBrowser(it) },
+            onCommentsClick = { latestOnCommentsClick(it) },
+            onArchiveClick = { latestOnArchiveClick(it) },
+            onListenClick = { latestOnListenClick() },
+            onShowFontSizeMenu = { showFontSizeMenu = true },
+            onToggleContentSource = { latestOnToggleContentSource() },
+            onReportArticle = { latestOnReportArticle() },
+        )
     }
 
     Surface(

@@ -39,6 +39,7 @@ internal fun ReadingBehaviorScreen(
         onArticleBrowserSelected = viewModel::updateArticleBrowser,
         setArticleOpenMode = viewModel::updateArticleOpenMode,
         setMarkReadWhenScrolling = viewModel::updateMarkReadWhenScrolling,
+        setMarkReadOnOpen = viewModel::updateMarkReadOnOpen,
         setReadArticlesVisibility = viewModel::updateReadArticlesVisibility,
     )
 }

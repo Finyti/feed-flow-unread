@@ -1212,6 +1212,26 @@ class HomeViewModelTest : KoinTestBase() {
     }
 
     @Test
+    fun `markAsReadOnOpen respects markFeedAsReadOnOpen setting`() = runTest(testDispatcher) {
+        val feedSource = createFeedSource(id = "source-1", title = "Source 1")
+        insertFeedSources(feedSource)
+        val item = buildFeedItem(id = "item-1", title = "Item 1", pubDateMillis = 1000, source = feedSource)
+        databaseHelper.insertFeedItems(listOf(item), lastSyncTimestamp = 0)
+
+        val viewModel = getViewModel()
+        advanceUntilIdle()
+
+        viewModel.markAsReadOnOpen(item.id)
+        advanceUntilIdle()
+        assertFalse(getDbItems().first().is_read)
+
+        settingsRepository.setMarkFeedAsReadOnOpen(true)
+        viewModel.markAsReadOnOpen(item.id)
+        advanceUntilIdle()
+        assertTrue(getDbItems().first().is_read)
+    }
+
+    @Test
     fun `markAsRead removes item from feed list when hideReadItems is enabled`() = runTest(testDispatcher) {
         settingsRepository.setMarkFeedAsReadWhenScrolling(false)
         settingsRepository.setHideReadItems(true)

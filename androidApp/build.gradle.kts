@@ -55,6 +55,7 @@ android {
         addManifestPlaceholders(
             mapOf(
                 "dropboxKey" to dropboxAppKey,
+                "appName" to "FeedFlow",
             ),
         )
     }
@@ -102,6 +103,8 @@ android {
     productFlavors {
         create("fdroid") {
             dimension = "version"
+            applicationIdSuffix = ".unread"
+            manifestPlaceholders["appName"] = "FeedFlow Unread"
         }
 
         create("googlePlay") {

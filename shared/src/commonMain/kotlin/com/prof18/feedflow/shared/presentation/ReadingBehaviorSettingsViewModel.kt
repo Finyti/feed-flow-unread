@@ -41,6 +41,7 @@ class ReadingBehaviorSettingsViewModel internal constructor(
         val isSaveReaderModeContentEnabled = settingsRepository.isSaveItemContentOnOpenEnabled()
         val isPrefetchArticleContentEnabled = settingsRepository.isPrefetchArticleContentEnabled()
         val isMarkReadWhenScrollingEnabled = settingsRepository.getMarkFeedAsReadWhenScrolling()
+        val isMarkReadOnOpenEnabled = settingsRepository.getMarkFeedAsReadOnOpen()
         val articleOpenMode = settingsRepository.getArticleOpenMode()
 
         stateMutableFlow.update {
@@ -48,6 +49,7 @@ class ReadingBehaviorSettingsViewModel internal constructor(
                 isSaveReaderModeContentEnabled = isSaveReaderModeContentEnabled,
                 isPrefetchArticleContentEnabled = isPrefetchArticleContentEnabled,
                 isMarkReadWhenScrollingEnabled = isMarkReadWhenScrollingEnabled,
+                isMarkReadOnOpenEnabled = isMarkReadOnOpenEnabled,
                 readArticlesVisibility = settingsRepository.getReadArticlesVisibility(),
                 articleOpenMode = articleOpenMode,
                 articleBrowserId = settingsRepository.getArticleBrowserId(),
@@ -87,6 +89,13 @@ class ReadingBehaviorSettingsViewModel internal constructor(
         settingsRepository.setPrefetchArticleContent(value)
         stateMutableFlow.update {
             it.copy(isPrefetchArticleContentEnabled = value)
+        }
+    }
+
+    fun updateMarkReadOnOpen(value: Boolean) {
+        settingsRepository.setMarkFeedAsReadOnOpen(value)
+        stateMutableFlow.update {
+            it.copy(isMarkReadOnOpenEnabled = value)
         }
     }
 
