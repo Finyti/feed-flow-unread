@@ -213,7 +213,7 @@ class AndroidAudioPlayer(
                 selectEpisode(episode, shouldPlay)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 if (generation == speechGeneration) {
                     mutableState.value = state.value.copy(
                         isPlaying = false,
