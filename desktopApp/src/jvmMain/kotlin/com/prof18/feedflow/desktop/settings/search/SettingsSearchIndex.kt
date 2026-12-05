@@ -133,6 +133,17 @@ internal fun settingsSearchIndex(
         strings.readerModeLineHeight,
     )
 
+    val audio = strings.settingsAudio
+    page(DesktopSettingsCategory.AUDIO, audio)
+    rows(
+        DesktopSettingsCategory.AUDIO,
+        audio,
+        null,
+        strings.settingsAudioPacksTitle,
+        strings.settingsAudioVoiceLabel,
+        strings.settingsAudioSpeedTitle,
+    )
+
     val feeds = strings.feedsTitle
     page(DesktopSettingsCategory.FEEDS, feeds)
     add(

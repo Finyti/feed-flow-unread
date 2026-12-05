@@ -505,7 +505,7 @@ class AndroidSpeechAudioGeneratorTest {
         var cancelJobOnClose: Job? = null
         val synthesisStarted = CompletableDeferred<Unit>()
 
-        fun factory() = SpeechSynthesisEngineFactory { _, onInitialized ->
+        fun factory() = SpeechSynthesisEngineFactory { _, _, onInitialized ->
             createCount++
             val engine = object : SpeechSynthesisEngine {
                 override fun configureLanguage(languageTag: String): Boolean {

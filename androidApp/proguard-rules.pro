@@ -35,3 +35,8 @@
 -keep class * implements androidx.glance.appwidget.action.ActionCallback {
     <init>();
 }
+
+# JNA (used by Gradium Phonon libptts_ffi.so)
+-keep class com.sun.jna.** { *; }
+-keep class * implements com.sun.jna.** { *; }
+-dontwarn java.awt.**

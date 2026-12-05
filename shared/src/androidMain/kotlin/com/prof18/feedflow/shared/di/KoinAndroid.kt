@@ -38,12 +38,17 @@ import com.prof18.feedflow.shared.domain.parser.JvmFeedItemContentFileHandler
 import com.prof18.feedflow.shared.domain.recovery.CapturedFeedParser
 import com.prof18.feedflow.shared.domain.recovery.WebsiteIdentityProvider
 import com.prof18.feedflow.shared.domain.recovery.WebsiteSessionHttp
+import com.prof18.feedflow.shared.domain.tts.JvmTtsModelManager
+import com.prof18.feedflow.shared.domain.tts.TtsModelManager
 import com.prof18.feedflow.shared.presentation.DropboxSyncViewModel
 import com.prof18.feedflow.shared.presentation.GoogleDriveSyncViewModel
 import com.prof18.feedflow.shared.presentation.ThemeViewModel
 import com.prof18.feedflow.shared.presentation.WidgetRefreshState
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
 import org.koin.androidx.workmanager.dsl.worker
 import org.koin.androidx.workmanager.dsl.workerOf
 import org.koin.core.module.Module
@@ -223,6 +228,24 @@ internal actual fun getPlatformModule(appEnvironment: AppEnvironment): Module = 
     viewModel {
         ThemeViewModel(
             settingsRepository = get(),
+        )
+    }
+
+    single<TtsModelManager> {
+        val downloadClient = HttpClient(OkHttp) {
+            followRedirects = true
+            @Suppress("MagicNumber")
+            install(HttpTimeout) {
+                connectTimeoutMillis = 30_000
+                socketTimeoutMillis = 120_000
+                requestTimeoutMillis = Long.MAX_VALUE
+            }
+        }
+        JvmTtsModelManager(
+            modelsRootDir = File(get<Context>().filesDir, "tts-models"),
+            httpClient = downloadClient,
+            dispatcherProvider = get(),
+            logger = getWith("TtsModelManager"),
         )
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LockOpen
@@ -74,6 +75,8 @@ import com.prof18.feedflow.core.model.ReaderModeState
 import com.prof18.feedflow.core.model.ShownContentSource
 import com.prof18.feedflow.core.utils.getDesktopOS
 import com.prof18.feedflow.core.utils.isMacOs
+import com.prof18.feedflow.desktop.audio.DesktopAudioPlayer
+import com.prof18.feedflow.desktop.audio.DesktopAudioPlayerBar
 import com.prof18.feedflow.desktop.di.DI
 import com.prof18.feedflow.desktop.home.toolbarHeight
 import com.prof18.feedflow.desktop.main.ArticleMenuCommands
@@ -109,6 +112,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private val readerToolbarActionSize = 32.dp
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
 internal fun ReaderModeScreen(
     feedItemUrlInfo: FeedItemUrlInfo,
@@ -119,6 +123,8 @@ internal fun ReaderModeScreen(
 ) {
     val readerModeViewModel = koinViewModel<ReaderModeViewModel>()
     val imageLoader = remember { DI.koin.get<ImageLoader>() }
+    val audioPlayer = remember { DI.koin.get<DesktopAudioPlayer>() }
+    val audioState by audioPlayer.state.collectAsState()
     val state by readerModeViewModel.readerModeState.collectAsState()
     val fontSettings by readerModeViewModel.readerFontSettingsState.collectAsState()
     val articleReportState by readerModeViewModel.articleReportState.collectAsState()
@@ -254,9 +260,30 @@ internal fun ReaderModeScreen(
                 onToggleBookmark = toggleBookmark ?: {},
                 isRead = isRead,
                 onToggleReadStatus = toggleReadStatus,
+                isSpeechPlaying = (state as? ReaderModeState.Success)?.readerModeData?.let {
+                    audioPlayer.isSpeechFor(it) && audioState.isPlaying
+                } == true,
+                isPreparingSpeech = (state as? ReaderModeState.Success)?.readerModeData?.let {
+                    audioPlayer.isSpeechFor(it) && audioState.isPreparingSpeech
+                } == true,
+                onListenClick = {
+                    val data = (state as? ReaderModeState.Success)?.readerModeData ?: return@ReaderModeToolbar
+                    audioPlayer.playReaderSpeech(data, strings.audioEpisodeUntitled)
+                },
                 onToggleContentSource = { readerModeViewModel.toggleContentSource() },
                 articleReportState = articleReportState,
                 onReportArticle = { readerModeViewModel.requestArticleReport() },
+            )
+            DesktopAudioPlayerBar(
+                state = audioState,
+                onTogglePlayback = audioPlayer::togglePlayback,
+                onSeek = audioPlayer::seek,
+                onSkipBy = audioPlayer::skipBy,
+                onSpeedChange = audioPlayer::setPlaybackSpeed,
+                onVoiceOrPackChanged = audioPlayer::restartWithCurrentVoice,
+                onRetry = audioPlayer::retry,
+                onOpenAudioSettings = null,
+                onClose = audioPlayer::close,
             )
             Box(
                 Modifier.fillMaxWidth().height(1.dp)
@@ -372,6 +399,7 @@ private fun handleKeyEvent(
     return false
 }
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
 internal fun ReaderModeToolbar(
     readerModeState: ReaderModeState,
@@ -394,6 +422,9 @@ internal fun ReaderModeToolbar(
     onReportArticle: () -> Unit,
     isRead: Boolean = false,
     onToggleReadStatus: () -> Unit = {},
+    isSpeechPlaying: Boolean = false,
+    isPreparingSpeech: Boolean = false,
+    onListenClick: () -> Unit = {},
     loadingArticle: FeedItemUrlInfo? = null,
     headlineFont: ReaderFontFamily = ReaderModeDefaults.HEADLINE_FONT,
     bodyFont: ReaderFontFamily = ReaderModeDefaults.BODY_FONT,
@@ -430,6 +461,27 @@ internal fun ReaderModeToolbar(
         Spacer(Modifier.weight(1f))
         if (readerModeState !is ReaderModeState.Loading || loadingArticle != null) {
             if (itemId != null) ReaderReadStatusAction(isRead, onToggleReadStatus)
+            if (success != null) {
+                val speechTooltip = when {
+                    isPreparingSpeech -> strings.readerModeTtsPreparing
+                    isSpeechPlaying -> strings.audioPause
+                    else -> strings.readerModeTtsListen
+                }
+                Tooltip(tooltip = { Text(speechTooltip) }) {
+                    SelectableIconButton(
+                        selected = isSpeechPlaying || isPreparingSpeech,
+                        modifier = Modifier.size(readerToolbarActionSize),
+                        onClick = onListenClick,
+                    ) {
+                        Icon(
+                            painter = rememberVectorPainter(Icons.Outlined.Headphones),
+                            contentDescription = speechTooltip,
+                            tint = JewelTheme.globalColors.text.normal,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
             // Ordered by intent: how the article is shown, what to do with it, where else to open it.
             if (contentSource != null && canToggleContentSource && readerModeState.getUrl?.isNotBlank() == true) {
                 Tooltip(tooltip = { Text(strings.readerContentSourceFeed) }) {

@@ -70,6 +70,7 @@ import com.prof18.feedflow.shared.e2e.articleReportHttpClient
 import com.prof18.feedflow.shared.presentation.AboutAndSupportSettingsViewModel
 import com.prof18.feedflow.shared.presentation.AccountsViewModel
 import com.prof18.feedflow.shared.presentation.AddFeedViewModel
+import com.prof18.feedflow.shared.presentation.AudioSettingsViewModel
 import com.prof18.feedflow.shared.presentation.BazquxSyncViewModel
 import com.prof18.feedflow.shared.presentation.BlockedWordsViewModel
 import com.prof18.feedflow.shared.presentation.ChangeFeedCategoryViewModel
@@ -799,6 +800,13 @@ private fun getCoreModule(appConfig: AppConfig) = module {
     single {
         GetNextFeedFilterOrNullUseCase(
             feedSourcesRepository = get(),
+        )
+    }
+
+    viewModel {
+        AudioSettingsViewModel(
+            settingsRepository = get(),
+            modelManager = get(),
         )
     }
 }

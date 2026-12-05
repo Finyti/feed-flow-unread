@@ -162,7 +162,7 @@ class DesktopSettingsContentTest {
             repeat(times = 2) { pressKey(Key.DirectionDown) }
             pressKey(Key.Enter)
         }
-        compose.onNodeWithTag(DETAIL_TAG).assertTextEquals(DesktopSettingsCategory.ABOUT.name)
+        compose.onNodeWithTag(DETAIL_TAG).assertTextEquals(DesktopSettingsCategory.AUDIO.name)
 
         categoryList.requestFocus()
         categoryList.performKeyInput {

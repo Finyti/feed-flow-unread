@@ -74,6 +74,7 @@ import com.prof18.feedflow.android.settings.about.AboutAndSupportScreen
 import com.prof18.feedflow.android.settings.about.subpages.AboutScreen
 import com.prof18.feedflow.android.settings.about.subpages.LicensesScreen
 import com.prof18.feedflow.android.settings.appearance.AppearanceScreen
+import com.prof18.feedflow.android.settings.audio.AudioSettingsScreen
 import com.prof18.feedflow.android.settings.feedlist.FeedListSettingsScreen
 import com.prof18.feedflow.android.settings.feeds.BlockedWordsScreen
 import com.prof18.feedflow.android.settings.feeds.ImportExportScreen
@@ -402,6 +403,7 @@ class MainActivity : BaseThemeActivity() {
                         navigateToStorage = { backStack.add(Storage) },
                         navigateToFeedListSettings = { backStack.add(FeedListSettings) },
                         navigateToReadingBehavior = { backStack.add(ReadingBehavior) },
+                        navigateToAudioSettings = { backStack.add(AudioSettings) },
                         navigateToWidgetSettings = { backStack.add(WidgetSettings) },
                         navigateToAppearance = { backStack.add(Appearance) },
                         navigateToAboutAndSupport = { backStack.add(AboutAndSupport) },
@@ -427,6 +429,12 @@ class MainActivity : BaseThemeActivity() {
 
                 entry<ReadingBehavior> {
                     ReadingBehaviorScreen(
+                        navigateBack = navigateBack,
+                    )
+                }
+
+                entry<AudioSettings> {
+                    AudioSettingsScreen(
                         navigateBack = navigateBack,
                     )
                 }

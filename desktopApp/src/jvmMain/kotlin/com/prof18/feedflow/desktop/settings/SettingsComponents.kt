@@ -39,6 +39,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Feed
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Sync
@@ -124,6 +125,7 @@ internal fun SettingsContent(
         DesktopSettingsCategory.STORAGE to strings.settingsStorage,
         DesktopSettingsCategory.FEED_LIST to strings.settingsFeedListTitle,
         DesktopSettingsCategory.READING to strings.settingsReadingTitle,
+        DesktopSettingsCategory.AUDIO to strings.settingsAudio,
         DesktopSettingsCategory.ABOUT to strings.settingsAboutAndSupport,
     )
     val categoryListState = rememberSingleSelectionLazyListState(initialSelectedKey = initialCategory)
@@ -287,6 +289,7 @@ private fun DesktopSettingsCategory.icon(): ImageVector = when (this) {
     DesktopSettingsCategory.STORAGE -> Icons.Outlined.Storage
     DesktopSettingsCategory.FEED_LIST -> Icons.AutoMirrored.Outlined.ViewList
     DesktopSettingsCategory.READING -> Icons.Outlined.AutoStories
+    DesktopSettingsCategory.AUDIO -> Icons.Outlined.Headphones
     DesktopSettingsCategory.ABOUT -> Icons.Outlined.Info
 }
 

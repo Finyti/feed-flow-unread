@@ -1,5 +1,7 @@
 package com.prof18.feedflow.android.audio
 
+import com.prof18.feedflow.core.model.AudioPlaybackSpeedLimits
+
 data class AudioEpisode(
     val itemId: String,
     val url: String,
@@ -18,11 +20,14 @@ data class AudioPlaybackState(
     val isPlaying: Boolean = false,
     val isLoading: Boolean = false,
     val isPreparingSpeech: Boolean = false,
+    val preparedSegments: Int = 0,
+    val totalSegments: Int = 0,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
     val canSeek: Boolean = false,
     val failed: Boolean = false,
     val playbackSpeed: AudioPlaybackSpeed = AudioPlaybackSpeed.NORMAL,
+    val playbackSpeedRate: Float = AudioPlaybackSpeedLimits.DEFAULT,
 )
 
 fun AudioPlaybackState.isPlayingItem(itemId: String): Boolean =

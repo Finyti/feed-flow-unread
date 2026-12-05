@@ -14,6 +14,8 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.prof18.feedflow.android.audio.AndroidAudioPlayer
 import com.prof18.feedflow.android.audio.AndroidSpeechAudioGenerator
+import com.prof18.feedflow.android.audio.DelegatingSpeechAudioGenerator
+import com.prof18.feedflow.android.audio.PhononSpeechAudioGenerator
 import com.prof18.feedflow.android.audio.SpeechAudioGenerating
 import com.prof18.feedflow.android.billing.RevenueCatSupport
 import com.prof18.feedflow.android.feedverification.AndroidWebViewProfiles
@@ -139,10 +141,40 @@ open class FeedFlowApp : Application(), SingletonImageLoader.Factory {
                             dispatcherProvider = get(),
                         )
                     }
-                    single<SpeechAudioGenerating> { AndroidSpeechAudioGenerator(this@FeedFlowApp, get()) }
+                    single {
+                        AndroidSpeechAudioGenerator(
+                            context = this@FeedFlowApp,
+                            dispatcherProvider = get(),
+                            preferredEnginePackage = { get<SettingsRepository>().getTtsSystemEnginePackage() },
+                            preferredVoiceName = { get<SettingsRepository>().getTtsSystemVoiceName() },
+                        )
+                    }
+                    single {
+                        PhononSpeechAudioGenerator(
+                            context = this@FeedFlowApp,
+                            settingsRepository = get(),
+                            modelManager = get(),
+                            dispatcherProvider = get(),
+                        )
+                    }
+                    single {
+                        DelegatingSpeechAudioGenerator(
+                            systemGenerator = get(),
+                            neuralGenerator = get(),
+                            settingsRepository = get(),
+                            modelManager = get(),
+                        )
+                    }
+                    single<SpeechAudioGenerating> { get<DelegatingSpeechAudioGenerator>() }
                     single {
                         val speechText: ReaderSpeechText = get()
-                        AndroidAudioPlayer(this@FeedFlowApp, get(), get(), speechText = speechText::segments)
+                        AndroidAudioPlayer(
+                            context = this@FeedFlowApp,
+                            positions = get(),
+                            speechGenerator = get(),
+                            speechText = speechText::segments,
+                            settingsRepository = get(),
+                        )
                     }
                     single { appConfig }
                     factory<WidgetUpdater> {

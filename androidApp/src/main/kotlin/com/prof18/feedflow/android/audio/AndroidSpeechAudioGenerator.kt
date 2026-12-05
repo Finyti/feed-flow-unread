@@ -50,9 +50,21 @@ class AndroidSpeechAudioGenerator internal constructor(
     private val dispatcherProvider: DispatcherProvider,
     private val engineFactory: SpeechSynthesisEngineFactory = AndroidSpeechSynthesisEngineFactory,
     private val languageDetector: SpeechLanguageDetector = AndroidSpeechLanguageDetector(context),
+    private val preferredEnginePackage: () -> String? = { null },
+    private val preferredVoiceName: () -> String? = { null },
 ) : SpeechAudioGenerating {
-    constructor(context: Context, dispatcherProvider: DispatcherProvider) :
-        this(context, dispatcherProvider, AndroidSpeechSynthesisEngineFactory)
+    constructor(
+        context: Context,
+        dispatcherProvider: DispatcherProvider,
+        preferredEnginePackage: () -> String? = { null },
+        preferredVoiceName: () -> String? = { null },
+    ) : this(
+        context = context,
+        dispatcherProvider = dispatcherProvider,
+        engineFactory = AndroidSpeechSynthesisEngineFactory,
+        preferredEnginePackage = preferredEnginePackage,
+        preferredVoiceName = preferredVoiceName,
+    )
 
     private val appContext = context.applicationContext
     private val cachePreparationMutex = Mutex()
@@ -73,15 +85,25 @@ class AndroidSpeechAudioGenerator internal constructor(
             val generatedFile = withTimeout(timeMillis = 5 * 60 * 1_000L) {
                 val createdEngine = createEngineAndAwaitInit()
                 engine = createdEngine
-                val selectedLanguageTag = ReaderContentLanguage.normalize(languageTag)
-                    ?: withContext(dispatcherProvider.default) {
-                        ReaderContentLanguage.normalize(languageDetector.detectLanguage(languageSample(segments)))
+                val preferredVoice = preferredVoiceName()
+                val voiceConfigured = if (!preferredVoice.isNullOrBlank()) {
+                    withContext(dispatcherProvider.main) {
+                        createdEngine.configureVoice(preferredVoice)
                     }
-                if (selectedLanguageTag != null) {
-                    val languageConfigured = withContext(dispatcherProvider.main) {
-                        createdEngine.configureLanguage(selectedLanguageTag)
+                } else {
+                    false
+                }
+                if (!voiceConfigured) {
+                    val selectedLanguageTag = ReaderContentLanguage.normalize(languageTag)
+                        ?: withContext(dispatcherProvider.default) {
+                            ReaderContentLanguage.normalize(languageDetector.detectLanguage(languageSample(segments)))
+                        }
+                    if (selectedLanguageTag != null) {
+                        val languageConfigured = withContext(dispatcherProvider.main) {
+                            createdEngine.configureLanguage(selectedLanguageTag)
+                        }
+                        check(languageConfigured) { "Speech engine does not support language: $selectedLanguageTag" }
                     }
-                    check(languageConfigured) { "Speech engine does not support language: $selectedLanguageTag" }
                 }
                 var outputBytes = 0L
                 val elapsed = measureTimeMillis {
@@ -165,7 +187,8 @@ class AndroidSpeechAudioGenerator internal constructor(
         try {
             withContext(dispatcherProvider.main) {
                 // The callback may arrive synchronously, before create() returns its engine.
-                created = engineFactory.create(appContext) { status ->
+                val enginePkg = preferredEnginePackage()
+                created = engineFactory.create(appContext, enginePkg) { status ->
                     if (!initialized.isCompleted) initialized.complete(status)
                 }
             }
@@ -192,18 +215,27 @@ class AndroidSpeechAudioGenerator internal constructor(
 private const val SPEECH_DIRECTORY_PREFIX = "reader-speech-"
 
 internal fun interface SpeechSynthesisEngineFactory {
-    fun create(context: Context, onInitialized: (Int) -> Unit): SpeechSynthesisEngine
+    fun create(context: Context, enginePackage: String?, onInitialized: (Int) -> Unit): SpeechSynthesisEngine
 }
 
 internal interface SpeechSynthesisEngine {
     fun configureLanguage(languageTag: String): Boolean
+    fun configureVoice(voiceName: String): Boolean = false
     suspend fun synthesize(text: String, destination: File)
     fun close()
 }
 
 private object AndroidSpeechSynthesisEngineFactory : SpeechSynthesisEngineFactory {
-    override fun create(context: Context, onInitialized: (Int) -> Unit): SpeechSynthesisEngine {
-        val native = TextToSpeech(context) { status -> onInitialized(status) }
+    override fun create(
+        context: Context,
+        enginePackage: String?,
+        onInitialized: (Int) -> Unit,
+    ): SpeechSynthesisEngine {
+        val native = if (enginePackage.isNullOrBlank()) {
+            TextToSpeech(context) { status -> onInitialized(status) }
+        } else {
+            TextToSpeech(context, { status -> onInitialized(status) }, enginePackage)
+        }
         return AndroidSpeechSynthesisEngine(native)
     }
 }
@@ -212,6 +244,11 @@ internal class AndroidSpeechSynthesisEngine(
     private val tts: TextToSpeech,
 ) : SpeechSynthesisEngine {
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    override fun configureVoice(voiceName: String): Boolean {
+        val matched = tts.voices?.firstOrNull { it.name == voiceName } ?: return false
+        return tts.setVoice(matched) == TextToSpeech.SUCCESS
+    }
 
     override fun configureLanguage(languageTag: String): Boolean {
         val requestedLocale = Locale.forLanguageTag(languageTag)

@@ -3,6 +3,8 @@ package com.prof18.feedflow.desktop.di
 import coil3.PlatformContext
 import com.prof18.feedflow.desktop.BrowserManager
 import com.prof18.feedflow.desktop.DesktopConfig
+import com.prof18.feedflow.desktop.audio.DesktopAudioPlayer
+import com.prof18.feedflow.desktop.audio.DesktopPhononTtsEngine
 import com.prof18.feedflow.desktop.telemetry.TelemetryDeckClient
 import com.prof18.feedflow.desktop.ui.coilImageLoader
 import com.prof18.feedflow.desktop.ui.imageCacheDirectory
@@ -54,6 +56,24 @@ object DI {
                             httpClient = HttpClient(),
                             appEnvironment = appConfig.appEnvironment,
                             logger = getWith("TelemetryDeckClient"),
+                        )
+                    }
+
+                    single {
+                        DesktopPhononTtsEngine(
+                            settingsRepository = get(),
+                            modelManager = get(),
+                            dispatcherProvider = get(),
+                        )
+                    }
+
+                    single {
+                        DesktopAudioPlayer(
+                            ttsEngine = get(),
+                            speechText = get(),
+                            settingsRepository = get(),
+                            positions = get(),
+                            dispatcherProvider = get(),
                         )
                     }
                 },

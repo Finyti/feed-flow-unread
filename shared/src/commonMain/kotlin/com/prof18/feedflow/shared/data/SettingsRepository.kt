@@ -3,6 +3,8 @@ package com.prof18.feedflow.shared.data
 import co.touchlab.stately.concurrency.Lock
 import co.touchlab.stately.concurrency.withLock
 import com.prof18.feedflow.core.model.ArticleOpenMode
+import com.prof18.feedflow.core.model.AudioPlaybackSpeedLimits
+import com.prof18.feedflow.core.model.AudioSettingsState
 import com.prof18.feedflow.core.model.AutoDeletePeriod
 import com.prof18.feedflow.core.model.BackgroundSyncRestrictions
 import com.prof18.feedflow.core.model.NotificationMode
@@ -11,6 +13,7 @@ import com.prof18.feedflow.core.model.ReaderFontFamily
 import com.prof18.feedflow.core.model.ReaderFontSettings
 import com.prof18.feedflow.core.model.ReaderModeDefaults
 import com.prof18.feedflow.core.model.ThemeMode
+import com.prof18.feedflow.core.model.TtsEngineType
 import com.prof18.feedflow.core.model.appDefaultArticleOpenMode
 import com.prof18.feedflow.core.model.resolveWith
 import com.prof18.feedflow.core.utils.BrowserIds
@@ -96,6 +99,9 @@ class SettingsRepository(
 
     private val uncategorizedPositionMutableFlow = MutableStateFlow(getUncategorizedPosition())
     internal val uncategorizedPositionFlow: StateFlow<Int> = uncategorizedPositionMutableFlow.asStateFlow()
+
+    private val audioSettingsMutableFlow = MutableStateFlow(getAudioSettings())
+    val audioSettingsFlow: StateFlow<AudioSettingsState> = audioSettingsMutableFlow.asStateFlow()
 
     fun getFavouriteBrowserId(): String? =
         settings.getStringOrNull(SettingsFields.FAVOURITE_BROWSER_ID.name)
@@ -424,6 +430,84 @@ class SettingsRepository(
     fun setNotificationMode(mode: NotificationMode) =
         settings.set(SettingsFields.NOTIFICATION_MODE.name, mode.name)
 
+    fun getAudioSettings(): AudioSettingsState = AudioSettingsState(
+        engine = getTtsEngine(),
+        selectedPackId = getTtsSelectedPackId(),
+        selectedVoiceId = getTtsSelectedVoiceId(),
+        systemEnginePackage = getTtsSystemEnginePackage(),
+        systemVoiceName = getTtsSystemVoiceName(),
+        playbackSpeed = getAudioPlaybackSpeed(),
+    )
+
+    fun getTtsEngine(): TtsEngineType =
+        settings.getStringOrNull(SettingsFields.TTS_ENGINE.name)
+            ?.let { stored -> TtsEngineType.entries.firstOrNull { it.name == stored } }
+            ?: TtsEngineType.SYSTEM
+
+    fun setTtsEngine(engine: TtsEngineType) {
+        settings[SettingsFields.TTS_ENGINE.name] = engine.name
+        audioSettingsMutableFlow.update { it.copy(engine = engine) }
+    }
+
+    fun getTtsSelectedPackId(): String? =
+        settings.getStringOrNull(SettingsFields.TTS_SELECTED_PACK_ID.name)
+
+    fun setTtsSelectedPackId(packId: String?) {
+        if (packId == null) {
+            settings.remove(SettingsFields.TTS_SELECTED_PACK_ID.name)
+        } else {
+            settings[SettingsFields.TTS_SELECTED_PACK_ID.name] = packId
+        }
+        audioSettingsMutableFlow.update { it.copy(selectedPackId = packId) }
+    }
+
+    fun getTtsSelectedVoiceId(): String? =
+        settings.getStringOrNull(SettingsFields.TTS_SELECTED_VOICE_ID.name)
+
+    fun setTtsSelectedVoiceId(voiceId: String?) {
+        if (voiceId == null) {
+            settings.remove(SettingsFields.TTS_SELECTED_VOICE_ID.name)
+        } else {
+            settings[SettingsFields.TTS_SELECTED_VOICE_ID.name] = voiceId
+        }
+        audioSettingsMutableFlow.update { it.copy(selectedVoiceId = voiceId) }
+    }
+
+    fun getTtsSystemEnginePackage(): String? =
+        settings.getStringOrNull(SettingsFields.TTS_SYSTEM_ENGINE_PACKAGE.name)
+
+    fun setTtsSystemEnginePackage(packageName: String?) {
+        if (packageName == null) {
+            settings.remove(SettingsFields.TTS_SYSTEM_ENGINE_PACKAGE.name)
+        } else {
+            settings[SettingsFields.TTS_SYSTEM_ENGINE_PACKAGE.name] = packageName
+        }
+        audioSettingsMutableFlow.update { it.copy(systemEnginePackage = packageName) }
+    }
+
+    fun getTtsSystemVoiceName(): String? =
+        settings.getStringOrNull(SettingsFields.TTS_SYSTEM_VOICE_NAME.name)
+
+    fun setTtsSystemVoiceName(voiceName: String?) {
+        if (voiceName == null) {
+            settings.remove(SettingsFields.TTS_SYSTEM_VOICE_NAME.name)
+        } else {
+            settings[SettingsFields.TTS_SYSTEM_VOICE_NAME.name] = voiceName
+        }
+        audioSettingsMutableFlow.update { it.copy(systemVoiceName = voiceName) }
+    }
+
+    fun getAudioPlaybackSpeed(): Float =
+        AudioPlaybackSpeedLimits.clamp(
+            settings.getFloat(SettingsFields.AUDIO_PLAYBACK_SPEED.name, AudioPlaybackSpeedLimits.DEFAULT),
+        )
+
+    fun setAudioPlaybackSpeed(speed: Float) {
+        val clamped = AudioPlaybackSpeedLimits.clamp(speed)
+        settings[SettingsFields.AUDIO_PLAYBACK_SPEED.name] = clamped
+        audioSettingsMutableFlow.update { it.copy(playbackSpeed = clamped) }
+    }
+
     internal companion object {
         private val syncUploadLock = Lock()
         const val DEFAULT_READER_MODE_FONT_SIZE = ReaderModeDefaults.FONT_SIZE
@@ -462,4 +546,10 @@ private enum class SettingsFields {
     NOTIFICATION_MODE,
     UNCATEGORIZED_CATEGORY_POSITION,
     ARTICLE_BROWSER_ID,
+    AUDIO_PLAYBACK_SPEED,
+    TTS_ENGINE,
+    TTS_SELECTED_PACK_ID,
+    TTS_SELECTED_VOICE_ID,
+    TTS_SYSTEM_ENGINE_PACKAGE,
+    TTS_SYSTEM_VOICE_NAME,
 }

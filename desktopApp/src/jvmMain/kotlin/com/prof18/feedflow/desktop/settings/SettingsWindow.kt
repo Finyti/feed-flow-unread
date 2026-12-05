@@ -200,6 +200,7 @@ internal fun SettingsWindow(
                     readerTitleFontSize = readerFonts.titleFontSize,
                     onReaderTitleFontSizeChanged = settingsRepository::setReaderModeTitleFontSize,
                 )
+                DesktopSettingsCategory.AUDIO -> AudioPane()
                 DesktopSettingsCategory.FEEDS -> FeedsCategory(
                     section = navigator.settingsSection,
                     onSectionSelected = navigator::selectSettingsSection,

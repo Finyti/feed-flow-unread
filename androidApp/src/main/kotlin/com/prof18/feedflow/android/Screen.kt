@@ -25,6 +25,9 @@ data object FeedListSettings : NavKey
 @Serializable
 data object ReadingBehavior : NavKey
 
+@Serializable
+data object AudioSettings : NavKey
+
 // Kept so a back stack saved by an older version still deserializes after an upgrade
 @Serializable
 data object SyncAndStorage : NavKey

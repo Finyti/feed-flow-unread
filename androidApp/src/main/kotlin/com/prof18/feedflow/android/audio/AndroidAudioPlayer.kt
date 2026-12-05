@@ -10,7 +10,9 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import com.prof18.feedflow.android.AudioUrlOpener
 import com.prof18.feedflow.core.model.AudioEnclosure
+import com.prof18.feedflow.core.model.AudioPlaybackSpeedLimits
 import com.prof18.feedflow.core.model.ReaderModeData
+import com.prof18.feedflow.shared.data.SettingsRepository
 import com.prof18.feedflow.shared.domain.audio.AudioPlaybackPositionRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -30,8 +32,16 @@ class AndroidAudioPlayer(
     private val positions: AudioPlaybackPositionRepository,
     private val speechGenerator: SpeechAudioGenerating,
     private val speechText: suspend (String?, String) -> List<String> = { _, _ -> error("Speech text not configured") },
+    private val settingsRepository: SettingsRepository? = null,
 ) {
-    private val mutableState = MutableStateFlow(AudioPlaybackState())
+    private var selectedSpeed = AudioPlaybackSpeed.NORMAL
+    private var selectedSpeedRate = settingsRepository?.getAudioPlaybackSpeed() ?: AudioPlaybackSpeedLimits.DEFAULT
+    private val mutableState = MutableStateFlow(
+        AudioPlaybackState(
+            playbackSpeed = selectedSpeed,
+            playbackSpeedRate = selectedSpeedRate,
+        ),
+    )
     val state = mutableState.asStateFlow()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var ticker: Job? = null
@@ -39,12 +49,29 @@ class AndroidAudioPlayer(
     private var pendingEpisode: AudioEpisode? = null
     private var completed = false
     private var hasValidPosition = false
-    private var selectedSpeed = AudioPlaybackSpeed.NORMAL
     private var speechJob: Job? = null
     private var speechGeneration = 0L
     private var speechRequest: SpeechRequest? = null
     private var cachedSpeech: AudioEpisode? = null
     private var speechFile: File? = null
+
+    init {
+        settingsRepository?.let { repo ->
+            scope.launch {
+                repo.audioSettingsFlow.collect { audioSettings ->
+                    val rate = audioSettings.playbackSpeed
+                    selectedSpeedRate = rate
+                    selectedSpeed = AudioPlaybackSpeed.entries.minByOrNull { kotlin.math.abs(it.rate - rate) }
+                        ?: AudioPlaybackSpeed.NORMAL
+                    mutableState.value = state.value.copy(
+                        playbackSpeed = selectedSpeed,
+                        playbackSpeedRate = rate,
+                    )
+                    player?.setPlaybackSpeed(rate)
+                }
+            }
+        }
+    }
 
     private var listener: Player.Listener? = null
 
@@ -105,8 +132,10 @@ class AndroidAudioPlayer(
         } else {
             "${article.title}\u0000${article.content}".toByteArray(Charsets.UTF_8)
         }
+        val engineIdentity = (speechGenerator as? DelegatingSpeechAudioGenerator)?.activeCacheIdentity().orEmpty()
+        val engineSuffix = if (engineIdentity.isNotEmpty()) "\u0000$engineIdentity" else ""
         val languageSource = "speech-language-v1\u0000".toByteArray(Charsets.UTF_8) + source +
-            "\u0000${article.languageTag.orEmpty()}".toByteArray(Charsets.UTF_8)
+            "\u0000${article.languageTag.orEmpty()}$engineSuffix".toByteArray(Charsets.UTF_8)
         val key = MessageDigest.getInstance("SHA-256")
             .digest(languageSource)
             .joinToString("") { "%02x".format(Locale.ROOT, it) }
@@ -139,13 +168,41 @@ class AndroidAudioPlayer(
             isLoading = true,
             isPreparingSpeech = true,
             playbackSpeed = selectedSpeed,
+            playbackSpeedRate = selectedSpeedRate,
         )
         val generation = speechGeneration
         speechJob = scope.launch {
             var output: File? = null
             try {
                 val segments = speechText(request.article.title, request.article.content)
-                output = speechGenerator.generate(segments, languageTag = request.article.languageTag)
+                mutableState.value = state.value.copy(totalSegments = segments.size, preparedSegments = 0)
+                val delegating = speechGenerator as? DelegatingSpeechAudioGenerator
+                if (delegating != null && delegating.shouldUseNeural()) {
+                    val segmentFiles = mutableListOf<File>()
+                    val ownedDir = delegating.generateProgressiveIfSupported(
+                        segments = segments,
+                        languageTag = request.article.languageTag,
+                    ) { index, total, segFile ->
+                        if (generation != speechGeneration) return@generateProgressiveIfSupported
+                        segmentFiles.add(segFile)
+                        mutableState.value = state.value.copy(
+                            preparedSegments = index + 1,
+                            totalSegments = total,
+                        )
+                    }
+                    if (generation != speechGeneration) {
+                        ownedDir?.deleteRecursively()
+                        return@launch
+                    }
+                    val combined = File(requireNotNull(ownedDir), "speech.wav")
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        WavFileCombiner.combine(segmentFiles, combined)
+                        segmentFiles.forEach(File::delete)
+                    }
+                    output = combined
+                } else {
+                    output = speechGenerator.generate(segments, languageTag = request.article.languageTag)
+                }
                 if (generation != speechGeneration) return@launch
                 val shouldPlay = state.value.isPlaying
                 clearSpeechFile()
@@ -214,6 +271,7 @@ class AndroidAudioPlayer(
             isPlaying = shouldPlay,
             isLoading = shouldPlay,
             playbackSpeed = selectedSpeed,
+            playbackSpeedRate = selectedSpeedRate,
         )
         if (player != null) {
             preparePendingEpisode()
@@ -230,7 +288,7 @@ class AndroidAudioPlayer(
         val newListener = playerListener(player)
         listener = newListener
         player.addListener(newListener)
-        player.setPlaybackSpeed(selectedSpeed.rate)
+        player.setPlaybackSpeed(selectedSpeedRate)
         preparePendingEpisode()
         ticker = scope.launch {
             var ticks = 0
@@ -254,7 +312,10 @@ class AndroidAudioPlayer(
         player?.clearMediaItems()
         player = null
         pendingEpisode = null
-        mutableState.value = AudioPlaybackState(playbackSpeed = selectedSpeed)
+        mutableState.value = AudioPlaybackState(
+            playbackSpeed = selectedSpeed,
+            playbackSpeedRate = selectedSpeedRate,
+        )
         clearSpeechFile()
         speechRequest = null
     }
@@ -339,8 +400,29 @@ class AndroidAudioPlayer(
 
     fun setPlaybackSpeed(speed: AudioPlaybackSpeed) {
         selectedSpeed = speed
-        mutableState.value = state.value.copy(playbackSpeed = speed)
-        player?.setPlaybackSpeed(speed.rate)
+        setPlaybackSpeedRate(speed.rate)
+    }
+
+    fun setPlaybackSpeedRate(rate: Float) {
+        val clamped = AudioPlaybackSpeedLimits.clamp(rate)
+        selectedSpeedRate = clamped
+        selectedSpeed = AudioPlaybackSpeed.entries.minByOrNull { kotlin.math.abs(it.rate - clamped) }
+            ?: AudioPlaybackSpeed.NORMAL
+        settingsRepository?.setAudioPlaybackSpeed(clamped)
+        mutableState.value = state.value.copy(
+            playbackSpeed = selectedSpeed,
+            playbackSpeedRate = clamped,
+        )
+        player?.setPlaybackSpeed(clamped)
+    }
+
+    fun skipBy(deltaMs: Long) {
+        seek(state.value.positionMs + deltaMs)
+    }
+
+    fun restartSpeechWithCurrentVoice() {
+        val currentRequest = speechRequest ?: return
+        playReaderSpeech(currentRequest.article, currentRequest.title)
     }
 
     private fun startPlaybackService() {
@@ -369,7 +451,10 @@ class AndroidAudioPlayer(
         pendingEpisode = null
         player?.stop()
         player?.clearMediaItems()
-        mutableState.value = AudioPlaybackState(playbackSpeed = selectedSpeed)
+        mutableState.value = AudioPlaybackState(
+            playbackSpeed = selectedSpeed,
+            playbackSpeedRate = selectedSpeedRate,
+        )
         detach()
         context.stopService(Intent(context, AudioPlaybackService::class.java))
         clearSpeechFile()

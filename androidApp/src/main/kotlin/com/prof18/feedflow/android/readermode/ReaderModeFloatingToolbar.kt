@@ -153,14 +153,12 @@ private fun buildTrailingToolbarActions(
     isBookmarked: Boolean,
     shownContentSource: ShownContentSource?,
     canToggleContentSource: Boolean,
-    isPreparingSpeech: Boolean,
-    isSpeechPlaying: Boolean,
     articleReportState: ArticleReportUiState,
     onBookmarkClick: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShareClick: (String, String?) -> Unit,
     onCommentsClick: (String) -> Unit,
     onArchiveClick: (String) -> Unit,
-    onListenClick: () -> Unit,
     onShowFontSizeMenu: () -> Unit,
     onToggleContentSource: () -> Unit,
     onReportArticle: () -> Unit,
@@ -170,6 +168,16 @@ private fun buildTrailingToolbarActions(
     }
     if (readerModeState !is ReaderModeState.Loading && url != null) {
         add(browserToolbarAction(strings) { onOpenInBrowser(url) })
+        add(
+            ToolbarAction(
+                icon = Icons.Default.Share,
+                label = strings.menuShare,
+                onClick = {
+                    val title = (readerModeState as? ReaderModeState.Success)?.readerModeData?.title
+                    onShareClick(url, title)
+                },
+            ),
+        )
     }
     if (readerModeState is ReaderModeState.Success) {
         readerModeState.readerModeData.commentsUrl?.let { commentsUrl ->
@@ -192,7 +200,6 @@ private fun buildTrailingToolbarActions(
         )
     }
     if (readerModeState is ReaderModeState.Success) {
-        add(speechToolbarAction(isPreparingSpeech, isSpeechPlaying, strings, onListenClick))
         add(
             ToolbarAction(
                 icon = Icons.Outlined.TextFields,
@@ -287,23 +294,14 @@ fun ReaderModeFloatingToolbar(
     val isContentVisible = expanded && readerModeState !is ReaderModeState.Loading
 
     // Build action lists regardless of isContentVisible so AnimatedVisibility can animate exit
-    // Order: Read/Unread, Share | < > | Bookmark, Browser, Comments, Archive, Listen, Text Settings, RSS Content
-    val leadingActions = remember(readerModeState, strings, url, id, isRead) {
+    // Order: Read/Unread, Listen (TTS) | < > | Bookmark, Browser, Share, Comments, Archive, Text Settings, RSS Content
+    val leadingActions = remember(readerModeState, strings, id, isRead, isPreparingSpeech, isSpeechPlaying) {
         buildList {
             if (readerModeState !is ReaderModeState.Loading && id != null) {
                 add(readStatusToolbarAction(isRead, strings) { latestOnReadStatusClick(FeedItemId(id), !isRead) })
             }
-            if (readerModeState !is ReaderModeState.Loading && url != null) {
-                add(
-                    ToolbarAction(
-                        icon = Icons.Default.Share,
-                        label = strings.menuShare,
-                        onClick = {
-                            val title = (readerModeState as? ReaderModeState.Success)?.readerModeData?.title
-                            latestOnShareClick(url, title)
-                        },
-                    ),
-                )
+            if (readerModeState is ReaderModeState.Success) {
+                add(speechToolbarAction(isPreparingSpeech, isSpeechPlaying, strings) { latestOnListenClick() })
             }
         }
             .toImmutableList()
@@ -320,8 +318,6 @@ fun ReaderModeFloatingToolbar(
         isBookmarked,
         shownContentSource,
         confirmedBookmarkAction,
-        isPreparingSpeech,
-        isSpeechPlaying,
         articleReportState,
     ) {
         buildTrailingToolbarActions(
@@ -332,16 +328,14 @@ fun ReaderModeFloatingToolbar(
             isBookmarked = isBookmarked,
             shownContentSource = shownContentSource,
             canToggleContentSource = canToggleContentSource,
-            isPreparingSpeech = isPreparingSpeech,
-            isSpeechPlaying = isSpeechPlaying,
             articleReportState = articleReportState,
             onBookmarkClick = {
                 id?.let { confirmedBookmarkAction(FeedItemId(it), !isBookmarked) }
             },
             onOpenInBrowser = { latestOpenInBrowser(it) },
+            onShareClick = { shareUrl, title -> latestOnShareClick(shareUrl, title) },
             onCommentsClick = { latestOnCommentsClick(it) },
             onArchiveClick = { latestOnArchiveClick(it) },
-            onListenClick = { latestOnListenClick() },
             onShowFontSizeMenu = { showFontSizeMenu = true },
             onToggleContentSource = { latestOnToggleContentSource() },
             onReportArticle = { latestOnReportArticle() },

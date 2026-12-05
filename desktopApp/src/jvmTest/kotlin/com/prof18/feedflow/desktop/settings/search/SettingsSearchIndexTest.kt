@@ -159,6 +159,7 @@ class SettingsSearchIndexTest {
             DesktopSettingsCategory.STORAGE to EnFeedFlowStrings.settingsStorage,
             DesktopSettingsCategory.FEED_LIST to EnFeedFlowStrings.settingsFeedListTitle,
             DesktopSettingsCategory.READING to EnFeedFlowStrings.settingsReadingTitle,
+            DesktopSettingsCategory.AUDIO to EnFeedFlowStrings.settingsAudio,
             DesktopSettingsCategory.ABOUT to EnFeedFlowStrings.settingsAboutAndSupport,
         )
         val entries = index()

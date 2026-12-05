@@ -58,7 +58,9 @@ import com.prof18.feedflow.shared.domain.recovery.IosWebsiteSessionHttp
 import com.prof18.feedflow.shared.domain.recovery.WebsiteProfileCleaner
 import com.prof18.feedflow.shared.domain.recovery.WebsiteSessionHttp
 import com.prof18.feedflow.shared.domain.recovery.toRecoveryBytes
+import com.prof18.feedflow.shared.domain.tts.NoOpTtsModelManager
 import com.prof18.feedflow.shared.domain.tts.ReaderSpeechText
+import com.prof18.feedflow.shared.domain.tts.TtsModelManager
 import com.prof18.feedflow.shared.domain.widget.WidgetDateSettingsStore
 import com.prof18.feedflow.shared.e2e.E2eSeedRunner
 import com.prof18.feedflow.shared.logging.GatedLogWriter
@@ -219,6 +221,10 @@ internal actual fun getPlatformModule(appEnvironment: AppEnvironment): Module = 
 
     single<Settings> {
         KeychainSettingsWrapper.settings
+    }
+
+    single<TtsModelManager> {
+        NoOpTtsModelManager()
     }
 
     single {

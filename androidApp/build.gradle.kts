@@ -58,6 +58,9 @@ android {
                 "appName" to "FeedFlow",
             ),
         )
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     buildFeatures {
@@ -225,6 +228,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material)
+    implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
 
     "googlePlayImplementation"(platform(libs.firebase.bom))
     "googlePlayImplementation"(libs.firebase.crashlytics)

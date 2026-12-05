@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Feed
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LocalLibrary
@@ -54,6 +55,7 @@ internal fun SettingsScreenContent(
     navigateToAppearance: () -> Unit,
     navigateToFeedListSettings: () -> Unit,
     navigateToReadingBehavior: () -> Unit,
+    navigateToAudioSettings: () -> Unit = {},
     navigateToWidgetSettings: () -> Unit,
     navigateToAboutAndSupport: () -> Unit,
     onSupportProjectClick: () -> Unit,
@@ -177,6 +179,19 @@ internal fun SettingsScreenContent(
                     supportingText = LocalFeedFlowStrings.current.settingsReadingBehaviorSubtitle,
                     icon = Icons.Outlined.LocalLibrary,
                     onClick = navigateToReadingBehavior,
+                )
+            }
+
+            item {
+                SettingsSectionHeader(title = LocalFeedFlowStrings.current.settingsAudio)
+            }
+
+            item {
+                SettingItem(
+                    title = LocalFeedFlowStrings.current.settingsAudio,
+                    supportingText = LocalFeedFlowStrings.current.settingsAudioSubtitle,
+                    icon = Icons.Outlined.Headphones,
+                    onClick = navigateToAudioSettings,
                 )
             }
 
